@@ -983,9 +983,9 @@
                 <div id="private-map-sign-in" class="hidden w-full max-w-sm mx-auto text-left">
                     <div class="omni-email-auth flex flex-col gap-2">
                         <button type="button" onclick="signInWithGoogle()" class="w-full px-4 py-2 rounded-full bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-sm font-semibold">Continue with Google</button>
-                        <form class="omni-auth-form flex flex-col gap-2" onsubmit="submitEmailAuth(event)">
-                            <input type="email" required autocomplete="email" placeholder="Email" class="omni-auth-email w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
-                            <input type="password" required autocomplete="current-password" placeholder="Password" class="omni-auth-password w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                        <form class="omni-auth-form flex flex-col gap-2" onsubmit="submitEmailAuth(event)" novalidate>
+                            <input id="private-auth-email" name="email" type="email" autocomplete="username" placeholder="Email" class="omni-auth-email w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                            <input id="private-auth-password" name="password" type="password" autocomplete="current-password" placeholder="Password" class="omni-auth-password w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
                             <button type="submit" class="omni-auth-submit w-full py-2 px-4 rounded-xl bg-slate-900 text-white font-bold text-xs">Sign in</button>
                             <div class="flex items-center justify-between gap-2">
                                 <button type="button" class="omni-auth-toggle text-[0.7rem] font-semibold text-purple-700" onclick="toggleEmailAuthMode(event)">Create account</button>
@@ -1015,9 +1015,9 @@
             </div>
             <div class="omni-email-auth flex flex-col gap-2 text-left">
                 <button type="button" onclick="signInWithGoogle()" class="w-full py-2 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs">Continue with Google</button>
-                <form class="omni-auth-form flex flex-col gap-2" onsubmit="submitEmailAuth(event)">
-                    <input type="email" required autocomplete="email" placeholder="Email" class="omni-auth-email w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
-                    <input type="password" required autocomplete="current-password" placeholder="Password" class="omni-auth-password w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                <form class="omni-auth-form flex flex-col gap-2" onsubmit="submitEmailAuth(event)" novalidate>
+                    <input id="account-auth-email" name="email" type="email" autocomplete="username" placeholder="Email" class="omni-auth-email w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                    <input id="account-auth-password" name="password" type="password" autocomplete="current-password" placeholder="Password" class="omni-auth-password w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
                     <button type="submit" class="omni-auth-submit w-full py-2 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs">Sign in</button>
                     <div class="flex items-center justify-between gap-2">
                         <button type="button" class="omni-auth-toggle text-[0.7rem] font-semibold text-purple-700" onclick="toggleEmailAuthMode(event)">Create account</button>
@@ -1981,9 +1981,9 @@
                     <div class="w-full max-w-sm flex flex-col items-stretch gap-3 text-left">
                         <div class="omni-email-auth flex flex-col gap-2">
                             <button type="button" onclick="signInWithGoogle()" class="w-full px-5 py-2.5 rounded-full bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold shadow-sm transition-colors">Continue with Google</button>
-                            <form class="omni-auth-form flex flex-col gap-2" onsubmit="submitEmailAuth(event)">
-                                <input type="email" required autocomplete="email" placeholder="Email" class="omni-auth-email w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
-                                <input type="password" required autocomplete="current-password" placeholder="Password" class="omni-auth-password w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                            <form class="omni-auth-form flex flex-col gap-2" onsubmit="submitEmailAuth(event)" novalidate>
+                                <input id="cloud-auth-email" name="email" type="email" autocomplete="username" placeholder="Email" class="omni-auth-email w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                                <input id="cloud-auth-password" name="password" type="password" autocomplete="current-password" placeholder="Password" class="omni-auth-password w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
                                 <button type="submit" class="omni-auth-submit w-full py-2 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs">Sign in</button>
                                 <div class="flex items-center justify-between gap-2">
                                     <button type="button" class="omni-auth-toggle text-[0.7rem] font-semibold text-purple-700" onclick="toggleEmailAuthMode(event)">Create account</button>
@@ -2192,9 +2192,9 @@
                         <div id="paypal-pro-loading" class="rounded-xl bg-slate-200 text-slate-600 text-xs font-semibold h-[45px] flex items-center justify-center">Loading PayPal…</div>
                         <div id="paypal-pro-signin" class="omni-email-auth hidden flex flex-col gap-2 text-left">
                             <button type="button" onclick="signInWithGoogle()" class="w-full py-2 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs">Continue with Google</button>
-                            <form class="omni-auth-form flex flex-col gap-2" onsubmit="submitEmailAuth(event)">
-                                <input type="email" required autocomplete="email" placeholder="Email" class="omni-auth-email w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
-                                <input type="password" required autocomplete="current-password" placeholder="Password" class="omni-auth-password w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                            <form class="omni-auth-form flex flex-col gap-2" onsubmit="submitEmailAuth(event)" novalidate>
+                                <input id="paypal-auth-email" name="email" type="email" autocomplete="username" placeholder="Email" class="omni-auth-email w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                                <input id="paypal-auth-password" name="password" type="password" autocomplete="current-password" placeholder="Password" class="omni-auth-password w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
                                 <button type="submit" class="omni-auth-submit w-full py-2 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs">Sign in</button>
                                 <div class="flex items-center justify-between gap-2">
                                     <button type="button" class="omni-auth-toggle text-[0.7rem] font-semibold text-purple-700" onclick="toggleEmailAuthMode(event)">Create account</button>
@@ -2218,7 +2218,7 @@
                     <form id="pro-activate-form" onsubmit="activateOmniMindPro(event)" class="p-3 bg-purple-50/60 rounded-2xl border border-purple-100 flex flex-col gap-2">
                         <p class="font-bold text-slate-800">Already paid? Enter the email and code</p>
                         <p class="text-[0.68rem] text-slate-500">Sign in with a verified email first. That email has to match the PayPal email, and a code alone cannot claim Pro.</p>
-                        <input id="pro-activate-email" type="email" required autocomplete="email" placeholder="PayPal email" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                        <input id="pro-activate-email" name="paypal_email" type="email" required autocomplete="off" placeholder="PayPal email" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
                         <input id="pro-activate-code" type="text" required autocomplete="off" placeholder="OMNI-XXXX-XXXX" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono uppercase">
                         <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs">Activate OmniMind Pro</button>
                         <p id="pro-activate-status" class="text-[0.7rem] text-slate-600 min-h-[1rem]"></p>
@@ -2230,7 +2230,7 @@
                         <label for="pro-recover-ref" class="font-bold text-slate-800">PayPal Transaction ID</label>
                         <input id="pro-recover-ref" type="text" required autocomplete="off" placeholder="PayPal Transaction ID" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono">
                         <label for="pro-recover-email" class="font-bold text-slate-800">Email you paid with</label>
-                        <input id="pro-recover-email" type="email" required autocomplete="email" placeholder="Email you paid with" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                        <input id="pro-recover-email" name="recover_email" type="email" required autocomplete="off" placeholder="Email you paid with" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
                         <p class="text-[0.68rem] text-slate-500">Find both in your PayPal receipt email.</p>
                         <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-xs">Find my Pro code</button>
                         <p id="pro-recover-status" class="text-[0.7rem] text-slate-600 min-h-[1rem]"></p>
@@ -5323,6 +5323,10 @@
             const email = emailEl ? emailEl.value.trim() : '';
             const password = passwordEl ? passwordEl.value : '';
             const creating = root.dataset.mode === 'create';
+            if (!email || !password) {
+                if (status) status.textContent = 'Enter your email and password.';
+                return;
+            }
             if (status) status.textContent = creating ? 'Creating your account…' : 'Signing in…';
             try {
                 if (creating) {

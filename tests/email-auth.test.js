@@ -49,6 +49,18 @@ test('email and password sign-in sits next to Google without a continue URL', ()
     assert.doesNotMatch(reset, /continueUrl|actionCodeSettings/);
     const ready = extractFunction(html, 'proGoogleSignedIn');
     assert.match(ready, /emailVerified === true/);
+    for (const id of ['private-auth-email', 'account-auth-email', 'cloud-auth-email', 'paypal-auth-email']) {
+        assert.equal((html.match(new RegExp('id="' + id + '"', 'g')) || []).length, 1);
+    }
+    assert.match(html, /id="cloud-auth-email" name="email" type="email" autocomplete="username"/);
+    assert.match(html, /id="paypal-auth-password" name="password" type="password" autocomplete="current-password"/);
+    assert.match(html, /name="paypal_email"[^>]*autocomplete="off"/);
+    assert.match(html, /name="recover_email"[^>]*autocomplete="off"/);
+    assert.doesNotMatch(html.slice(html.indexOf('id="pro-activate-form"'), html.indexOf('id="pro-recover-form"')), /omni-auth-form/);
+    const toggle = extractFunction(html, 'toggleEmailAuthMode');
+    assert.match(toggle, /new-password/);
+    assert.match(toggle, /current-password/);
+    assert.match(verify, /Enter your email and password\./);
     const friendly = new Function(extractFunction(html, 'friendlyEmailAuthError') + '\nreturn friendlyEmailAuthError;')();
     assert.equal(friendly({ code: 'auth/wrong-password' }), 'Wrong password.');
     assert.equal(friendly({ code: 'auth/invalid-credential' }), 'Wrong password.');
