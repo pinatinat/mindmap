@@ -27,6 +27,9 @@
         ::-webkit-scrollbar { width: 8px; height: 8px; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
 
+        /* AI entry points stay hidden until GET /api/ai-generate?status=1 says enabled. */
+        [data-ai-feature][hidden] { display: none !important; }
+
         /* The infinite canvas layer */
         #canvas-bg {
             background-color: #f8fafc;
@@ -991,7 +994,7 @@
                     <button onclick="switchTab('manual')" id="tab-manual" class="flex-1 py-3 font-semibold border-b-2 border-blue-600 text-blue-600 text-center transition-colors truncate" title="Style & Properties">🎨 Style</button>
                     <button onclick="switchTab('code')" id="tab-code" class="flex-1 py-3 font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 text-center transition-colors truncate" title="List Mode Code">📝 Code</button>
                     <button onclick="switchTab('advcode')" id="tab-advcode" class="flex-1 py-3 font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 text-center transition-colors truncate" title="Advanced Code (with Coordinates)">⚡ Adv</button>
-                    <button onclick="switchTab('ai')" id="tab-ai" class="flex-1 py-3 font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 text-center transition-colors truncate" title="AI Generator">✨ AI</button>
+                    <button hidden data-ai-feature onclick="switchTab('ai')" id="tab-ai" class="flex-1 py-3 font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 text-center transition-colors truncate" title="AI Generator">✨ AI</button>
                 </div>
                 <!-- Mobile Close Drawer Button -->
                 <button type="button" onclick="toggleMobileSidebar(false)" class="md:hidden flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold ml-1 text-xs shrink-0" title="Close Sidebar & View Canvas">✕ Done</button>
@@ -1615,7 +1618,7 @@
                         Think freely. Connect ideas.<br>Sync anywhere.
                     </h2>
                     <p class="text-sm text-slate-600 mt-2 max-w-xl">
-                        Create unlimited mind maps locally on this browser, sign in to generate AI maps (3 a day on the free plan), or sync your top 5 maps to the cloud for multi-device access.
+                        Create unlimited mind maps locally on this browser<span data-ai-feature hidden>, sign in to generate AI maps (3 a day on the free plan)</span>, or sync your top 5 maps to the cloud for multi-device access.
                     </p>
 
                     <!-- Cloud Quota Indicator -->
@@ -1678,7 +1681,7 @@
                     </div>
 
                     <!-- Action: AI Brainstorm -->
-                    <div onclick="homeGenerateWithAI()" class="bg-white hover:bg-slate-50 border border-slate-200 hover:border-blue-300 rounded-2xl p-4 shadow-sm hover:shadow-md cursor-pointer transition-all flex flex-col justify-between group">
+                    <div hidden data-ai-feature id="home-ai-card" onclick="homeGenerateWithAI()" class="bg-white hover:bg-slate-50 border border-slate-200 hover:border-blue-300 rounded-2xl p-4 shadow-sm hover:shadow-md cursor-pointer transition-all flex flex-col justify-between group">
                         <div class="flex items-start justify-between">
                             <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl font-bold group-hover:scale-110 transition-transform">
                                 🧠
@@ -2114,7 +2117,7 @@
                             <p class="text-[0.72rem] text-slate-500">Host shared maps without a monthly plan.</p>
                         </div>
                     </div>
-                    <div class="flex items-start gap-3">
+                    <div hidden data-ai-feature id="pro-feature-ai" class="flex items-start gap-3">
                         <div class="w-6 h-6 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center font-bold text-xs shrink-0">✨</div>
                         <div>
                             <p class="font-bold text-slate-800 text-xs">30 AI maps a day</p>
@@ -5932,6 +5935,7 @@
         }
 
         async function homeGenerateWithAI() {
+            if (!aiFeaturesEnabled) return;
             const user = await ensureSignedInForAi();
             if (!user) return;
             const limits = aiLimitNumbers();
@@ -14303,6 +14307,26 @@
         });
 
         // --- 6. AI ENGINE (hosted Gemini, server-side daily cap) ---
+        let aiFeaturesEnabled = false;
+
+        function applyAiFeatureVisibility(enabled) {
+            aiFeaturesEnabled = enabled === true;
+            document.querySelectorAll('[data-ai-feature]').forEach((el) => {
+                if (aiFeaturesEnabled) el.removeAttribute('hidden');
+                else el.setAttribute('hidden', '');
+            });
+        }
+
+        async function refreshAiFeatureGate() {
+            try {
+                const res = await fetch('/api/ai-generate?status=1', { cache: 'no-store' });
+                const data = await res.json().catch(() => ({}));
+                applyAiFeatureVisibility(!!(res.ok && data && data.enabled === true));
+            } catch (e) {
+                applyAiFeatureVisibility(false);
+            }
+        }
+
         function aiLimitNumbers() {
             const limits = (typeof AI_MAP_LIMITS !== 'undefined' && AI_MAP_LIMITS) ? AI_MAP_LIMITS : { freePerDay: 3, proPerDay: 30 };
             return { free: limits.freePerDay, pro: limits.proPerDay };
@@ -14457,6 +14481,7 @@
         }
 
         async function generateAI() {
+            if (!aiFeaturesEnabled) return;
             const promptEl = document.getElementById('ai_prompt');
             const prompt = promptEl ? promptEl.value.trim() : '';
             if (!prompt) {
@@ -14515,11 +14540,16 @@
 
         // Sidebar tabs
         function switchTab(tab) {
+            if (tab === 'ai' && !aiFeaturesEnabled) return;
             ['manual','code','advcode','ai'].forEach(t => {
                 const panel = document.getElementById(`panel-${t}`);
                 const tabBtn = document.getElementById(`tab-${t}`);
                 if (panel) panel.classList[t === tab ? 'remove' : 'add']('hidden');
                 if (tabBtn) {
+                    if (t === 'ai' && !aiFeaturesEnabled) {
+                        tabBtn.setAttribute('hidden', '');
+                        return;
+                    }
                     tabBtn.style.display = '';
                     tabBtn.classList.remove('hidden');
                     const active = t === tab;
@@ -14534,6 +14564,8 @@
             }
             if (tab === 'ai') refreshAiQuota();
         }
+
+        refreshAiFeatureGate();
 
         // --- MOVE MAPS: old domain → www.omnimindmap.app ---
         // Handover: the Move button calls window.open in the tap handler, then sends

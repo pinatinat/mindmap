@@ -68,6 +68,18 @@ function publicQuota(quota, configured) {
     };
 }
 
+function aiFeaturesEnabled(env) {
+    const source = env || {};
+    const override = source.AI_FEATURES_ENABLED;
+    if (typeof override === 'string' && override.trim().toLowerCase() === 'false') return false;
+    return !!String(source.GEMINI_API_KEY || '').trim();
+}
+
+function isAiStatusRequest(req) {
+    if (!req || req.method !== 'GET') return false;
+    return /(?:\?|&)status=1(?:&|$)/.test(String(req.url || ''));
+}
+
 async function handleAiGenerate(req, res, deps) {
     const depsSafe = deps || {};
     if (req.method === 'OPTIONS') {
@@ -78,12 +90,16 @@ async function handleAiGenerate(req, res, deps) {
         sendJson(res, 405, { ok: false, error: 'Method not allowed' });
         return;
     }
+    const env = depsSafe.env || process.env;
+    if (isAiStatusRequest(req)) {
+        sendJson(res, 200, { enabled: aiFeaturesEnabled(env) });
+        return;
+    }
     await run(res, async () => {
-        const env = depsSafe.env || process.env;
         const user = await signedInUser(req, depsSafe);
         const db = depsSafe.db || getFirestore();
         const now = depsSafe.now;
-        const configured = !!env.GEMINI_API_KEY;
+        const configured = aiFeaturesEnabled(env);
         if (req.method === 'GET') {
             const quota = await readAiQuota(db, { uid: user.uid, now });
             sendJson(res, 200, publicQuota(quota, configured));
@@ -125,3 +141,4 @@ async function handleAiGenerate(req, res, deps) {
 
 module.exports = (req, res) => handleAiGenerate(req, res);
 module.exports.handleAiGenerate = handleAiGenerate;
+module.exports.aiFeaturesEnabled = aiFeaturesEnabled;

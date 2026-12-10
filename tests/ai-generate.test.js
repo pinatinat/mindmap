@@ -202,6 +202,74 @@ test('the free cap is 429, the body cannot grant Pro, and a failure refunds the 
     assert.equal(brokenDb.docs.get('ai_usage/free-1_2026-11-22').count, 0);
 });
 
+test('public status is enabled only when a key is set and the override is not false', async () => {
+    const db = createMemoryDb();
+    let verified = 0;
+    const verifyIdToken = async () => {
+        verified += 1;
+        return { uid: 'free-1', firebase: { sign_in_provider: 'google.com' } };
+    };
+    const off = mockRes();
+    await handleAiGenerate({ method: 'GET', url: '/api/ai-generate?status=1', headers: {} }, off, deps({
+        db,
+        env: {},
+        verifyIdToken
+    }));
+    assert.equal(off.statusCode, 200);
+    assert.deepEqual(off.json, { enabled: false });
+    assert.equal(off.headers['Cache-Control'], 'no-store');
+    assert.equal(verified, 0);
+    assert.equal(db.docs.size, 0);
+    assert.equal(JSON.stringify(off.json).includes('GEMINI'), false);
+    assert.equal(JSON.stringify(off.json).includes(KEY), false);
+
+    const on = mockRes();
+    await handleAiGenerate({ method: 'GET', url: '/api/ai-generate?status=1', headers: {} }, on, deps({ db, verifyIdToken }));
+    assert.equal(on.statusCode, 200);
+    assert.deepEqual(on.json, { enabled: true });
+    assert.equal(verified, 0);
+    assert.equal(db.docs.size, 0);
+
+    const forced = mockRes();
+    await handleAiGenerate({ method: 'GET', url: '/api/ai-generate?status=1', headers: {} }, forced, deps({
+        db,
+        env: { GEMINI_API_KEY: KEY, AI_FEATURES_ENABLED: 'false' },
+        verifyIdToken
+    }));
+    assert.deepEqual(forced.json, { enabled: false });
+
+    const spaced = mockRes();
+    await handleAiGenerate({ method: 'GET', url: '/api/ai-generate?status=1&x=1', headers: {} }, spaced, deps({
+        db,
+        env: { GEMINI_API_KEY: KEY, AI_FEATURES_ENABLED: ' FALSE ' }
+    }));
+    assert.deepEqual(spaced.json, { enabled: false });
+
+    const blankKey = mockRes();
+    await handleAiGenerate({ method: 'GET', url: '/api/ai-generate?status=1', headers: {} }, blankKey, deps({
+        db,
+        env: { GEMINI_API_KEY: '   ', AI_FEATURES_ENABLED: 'true' }
+    }));
+    assert.deepEqual(blankKey.json, { enabled: false });
+
+    const blocked = mockRes();
+    await handleAiGenerate(authed('POST', { prompt: 'Volcanoes' }), blocked, deps({
+        db,
+        env: { GEMINI_API_KEY: KEY, AI_FEATURES_ENABLED: 'false' }
+    }));
+    assert.equal(blocked.statusCode, 503);
+    assert.equal(blocked.json.code, 'not_configured');
+    assert.equal(db.docs.has('ai_usage/free-1_2026-11-22'), false);
+    assert.equal(JSON.stringify(blocked.json).includes(KEY), false);
+
+    const quota = mockRes();
+    await handleAiGenerate(Object.assign(authed('GET'), { url: '/api/ai-generate' }), quota, deps({ db }));
+    assert.equal(quota.statusCode, 200);
+    assert.equal(quota.json.ok, true);
+    assert.equal(quota.json.configured, true);
+    assert.equal(Object.prototype.hasOwnProperty.call(quota.json, 'enabled'), false);
+});
+
 test('status reports remaining without spending a map, including when AI is not configured', async () => {
     const db = createMemoryDb();
     await consumeAiQuota(db, { uid: 'free-1', now: DAY });
@@ -274,10 +342,16 @@ test('the page shows hosted AI and does not keep a browser key or the mock tree'
     assert.equal(html.includes('Phase 1: Planning'), false);
     assert.equal(html.includes('style="display: none;"'), false);
     assert.match(html, /id="tab-ai"/);
+    assert.match(html, /hidden data-ai-feature onclick="switchTab\('ai'\)" id="tab-ai"/);
+    assert.match(html, /id="home-ai-card"/);
+    assert.match(html, /id="pro-feature-ai"/);
     assert.match(html, /homeGenerateWithAI/);
+    assert.match(html, /if \(!aiFeaturesEnabled\) return;/);
+    assert.match(html, /\/api\/ai-generate\?status=1/);
     assert.match(html, /\/api\/ai-generate/);
     assert.match(html, /AI maps left today/);
     assert.match(html, /AI not configured/);
+    assert.match(html, /\[data-ai-feature\]\[hidden\]/);
     const rel = path.win32.join('api', 'ai-generate.js');
     const abs = path.join.apply(path, [path.resolve(root)].concat(rel.split(path.win32.sep)));
     assert.equal(typeof require(abs).handleAiGenerate, 'function');
