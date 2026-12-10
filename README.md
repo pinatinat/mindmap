@@ -16,7 +16,8 @@ Set these on Vercel (Production and Preview). Do not commit secrets.
 | `PAYPAL_ENV` | `sandbox` or `live`. Defaults to `sandbox`. |
 | `FIREBASE_SERVICE_ACCOUNT` | Firebase service account JSON, as a single string. |
 | `RESEND_API_KEY` | Resend API key used to email the Pro code. |
-| `GEMINI_API_KEY` | Google Gemini API key. Server only. Powers AI Brainstorm. Never put this in the page, a `NEXT_PUBLIC_` / `VITE_` variable, or logs. |
+| `GEMINI_API_KEY` | Google Gemini API key. Server only. Powers AI Brainstorm. Never put this in the page, a `NEXT_PUBLIC_` / `VITE_` variable, or logs. The AI buttons stay hidden until this is set. |
+| `AI_FEATURES_ENABLED` | Optional. Set to `false` to hide AI even when `GEMINI_API_KEY` is set. When unset, AI is on only if the key is set. |
 
 The page embeds the public sandbox client id so the PayPal button can load. That id is not a secret:
 
@@ -42,7 +43,7 @@ The page embeds the public sandbox client id so the PayPal button can load. That
 
 ## AI Brainstorm
 
-`GET /api/ai-generate` and `POST /api/ai-generate` are one Vercel function. The browser sends the signed-in user's Firebase ID token. The Gemini key stays in `GEMINI_API_KEY` and is sent only from the server, as the `x-goog-api-key` header. The default model is `gemini-2.5-flash`. If that model is missing, the server tries `gemini-2.0-flash`, `gemini-1.5-flash-latest`, `gemini-1.5-flash`, `gemini-2.5-pro`, then `gemini-1.5-pro`.
+`GET /api/ai-generate` and `POST /api/ai-generate` are one Vercel function. `GET /api/ai-generate?status=1` needs no sign-in and returns `{ "enabled": true }` only when `GEMINI_API_KEY` is set and `AI_FEATURES_ENABLED` is not `false`. It does not read usage or return the key. The page hides the AI tab, the homepage AI Brainstorm card, and the Pro "AI maps" line until that check returns enabled. A signed-in `GET /api/ai-generate` (no `status=1`) still reports the daily quota. The browser sends the signed-in user's Firebase ID token for quota and generation. The Gemini key stays in `GEMINI_API_KEY` and is sent only from the server, as the `x-goog-api-key` header. The default model is `gemini-2.5-flash`. If that model is missing, the server tries `gemini-2.0-flash`, `gemini-1.5-flash-latest`, `gemini-1.5-flash`, `gemini-2.5-pro`, then `gemini-1.5-pro`.
 
 Signed-out visitors and anonymous guests have to sign in with Google. Each successful reservation counts toward a calendar day in `Asia/Manila` (UTC+8, no daylight saving). Free accounts get 3 maps a day. Pro accounts get 30. Pro is the same check the app already uses on a user profile: `maxMaps` is a positive number, and `plan` is `omnimind_pro` or `maxMaps` is at least 50. The caps live in `pro-config.js` (`AI_MAP_LIMITS`). A request body cannot raise the cap.
 
