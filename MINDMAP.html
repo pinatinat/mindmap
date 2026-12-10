@@ -7,8 +7,11 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#ffffff">
-    <link rel="manifest" href="data:application/manifest+json;utf-8,%7B%22name%22%3A%22OmniMind%22%2C%22short_name%22%3A%22OmniMind%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f8fafc%22%2C%22theme_color%22%3A%22%23ffffff%22%7D">
-    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/favicon.ico" sizes="48x48">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" type="image/png" href="/favicon-32x32.png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <title>OmniMind - Free Floating Bubbles</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
@@ -767,6 +770,19 @@
         /* Homepage is fixed. Keep it below the canvas header so Upgrade Pro stays clickable. */
         #app-homepage-view { top: var(--omni-header-h, 48px); }
         html.move-banner-open #app-homepage-view { top: calc(var(--move-banner-h, 56px) + var(--omni-header-h, 48px)); }
+
+        /* Coral brand mark. The color is fixed so it stays readable on the white chrome and the dark Pro header. */
+        .omni-logo {
+            display: block;
+            height: 1.4rem;
+            width: auto;
+            max-width: none;
+            flex-shrink: 0;
+            object-fit: contain;
+        }
+        .omni-logo-home { height: 2.05rem; }
+        .omni-logo-auth { height: 3.1rem; }
+        .omni-logo-pro { height: 1.7rem; }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 h-screen flex flex-col font-sans">
@@ -778,7 +794,10 @@
             ☰
         </button>
 
-        <h1 onclick="toggleHomepageView(true)" class="font-bold text-sm sm:text-base md:text-lg bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent cursor-pointer hover:opacity-80 transition-opacity shrink-0" title="Open Homepage / Dashboard">OmniMind</h1>
+        <span class="flex items-center gap-1.5 shrink-0">
+            <img src="/assets/omnimind-map-logo.svg" alt="" width="36" height="26" class="omni-logo cursor-pointer" onclick="toggleHomepageView(true)" title="Open Homepage / Dashboard">
+            <h1 onclick="toggleHomepageView(true)" class="font-bold text-sm sm:text-base md:text-lg bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent cursor-pointer hover:opacity-80 transition-opacity shrink-0" title="Open Homepage / Dashboard">OmniMind</h1>
+        </span>
         <span class="hidden sm:inline-block text-[0.6rem] bg-slate-100 text-slate-500 px-1 py-0.5 rounded font-mono border shrink-0">MM_V4</span>
         
         <!-- HOME / DASHBOARD BUTTON -->
@@ -1557,7 +1576,7 @@
         <!-- Top Header Navigation -->
         <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-3 sm:px-4 md:px-8 py-3 flex flex-wrap items-center justify-between gap-2 shadow-sm max-w-full">
             <div class="flex items-center gap-2.5 min-w-0">
-                <span class="text-2xl cursor-pointer shrink-0" onclick="toggleHomepageView(false)" title="Back to Canvas">🧠</span>
+                <img src="/assets/omnimind-map-logo.svg" alt="" width="52" height="37" class="omni-logo omni-logo-home cursor-pointer shrink-0" onclick="toggleHomepageView(false)" title="Back to Canvas">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
                         <h1 class="font-black text-lg md:text-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent leading-none">OmniMind</h1>
@@ -1800,7 +1819,10 @@
         </main>
         <footer class="mt-auto border-t border-slate-200 bg-white px-4 md:px-8 py-5 text-xs text-slate-500">
             <div class="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <p id="home-footer-pro-line">OmniMind · OmniMind Pro, coming soon</p>
+                <div class="flex items-center gap-2 min-w-0">
+                    <img src="/assets/omnimind-map-logo.svg" alt="" width="30" height="22" class="omni-logo">
+                    <p id="home-footer-pro-line">OmniMind · OmniMind Pro, coming soon</p>
+                </div>
                 <nav class="flex flex-wrap items-center gap-x-4 gap-y-2">
                     <a href="/legal/terms.html" class="hover:text-slate-800 underline">Terms of Service</a>
                     <a href="/legal/privacy.html" class="hover:text-slate-800 underline">Privacy Policy</a>
@@ -1901,9 +1923,7 @@
 
                 <!-- Cloud Not Logged In State -->
                 <div id="cloud-auth-card" class="p-6 text-center flex flex-col items-center justify-center flex-1 hidden">
-                    <div class="w-14 h-14 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center text-3xl mb-3 shadow-inner">
-                        🔐
-                    </div>
+                    <img src="/assets/omnimind-map-logo.svg" alt="OmniMind" width="72" height="51" class="omni-logo omni-logo-auth mb-3">
                     <h3 class="font-bold text-base text-slate-800 mb-1">Sign In to Cloud Library</h3>
                     <p class="text-xs text-slate-500 max-w-sm mb-4 leading-relaxed">Sign in with your Google account or continue as guest to access your online mind maps.</p>
                     <div class="flex flex-col sm:flex-row items-center gap-2.5">
@@ -2049,8 +2069,9 @@
             <div class="relative px-6 pt-6 pb-5 bg-gradient-to-br from-indigo-900 via-purple-900 to-slate-900 text-white overflow-hidden">
                 <div class="absolute -right-8 -top-8 w-36 h-36 bg-purple-500/20 rounded-full blur-2xl pointer-events-none"></div>
                 <div class="flex items-center justify-between relative z-10">
-                    <span class="inline-flex items-center gap-1.5 text-[0.65rem] font-black uppercase tracking-widest bg-amber-400/20 text-amber-300 border border-amber-400/40 px-3 py-1 rounded-full">
-                        ⭐ OmniMind Pro
+                    <span class="inline-flex items-center gap-2 text-[0.65rem] font-black uppercase tracking-widest bg-amber-400/20 text-amber-300 border border-amber-400/40 pl-1.5 pr-3 py-1 rounded-full">
+                        <img src="/assets/omnimind-map-logo.svg" alt="" width="36" height="26" class="omni-logo omni-logo-pro">
+                        OmniMind Pro
                     </span>
                     <button type="button" onclick="closeOmniMindProModal()" class="text-white/60 hover:text-white p-1.5 rounded-full hover:bg-white/10 text-sm transition-colors leading-none">✕</button>
                 </div>
