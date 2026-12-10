@@ -111,6 +111,18 @@ test('a request uid does not bind Pro, and a verified Google token does', async 
     assert.equal(unverified.json.error, VERIFY_EMAIL_ERROR);
     assert.equal(db.docs.get('users/real-uid').plan, 'free');
 
+    const unverifiedPassword = mockRes();
+    await handleActivate(activateBody({
+        headers: { Authorization: 'Bearer password-new' },
+        body: { email: 'new@example.com', code: CODE }
+    }), unverifiedPassword, {
+        db,
+        verifyIdToken: googleToken('new-uid', 'new@example.com', { provider: 'password', email_verified: false })
+    });
+    assert.equal(unverifiedPassword.statusCode, 403);
+    assert.equal(unverifiedPassword.json.error, VERIFY_EMAIL_ERROR);
+    assert.equal(db.docs.get('users/real-uid').plan, 'free');
+
     const anonymous = mockRes();
     await handleActivate(activateBody({
         headers: { Authorization: 'Bearer anon' }
@@ -245,6 +257,36 @@ test('the activate endpoint returns 429 from the shared limiter', async () => {
     });
     assert.equal(called, 1);
     assert.equal(injected.statusCode, 429);
+});
+
+test('a verified email-password account can activate, and an unverified one cannot', async () => {
+    const db = createMemoryDb();
+    await seedCode(db, 'mail@example.com');
+    db.docs.set('pro_codes/' + CODE, Object.assign({}, db.docs.get('pro_codes/' + CODE), { email: 'mail@example.com' }));
+    const unverified = mockRes();
+    await handleActivate({
+        method: 'POST',
+        headers: { Authorization: 'Bearer new' },
+        body: { email: 'mail@example.com', code: CODE, deviceId: 'laptop' }
+    }, unverified, {
+        db,
+        verifyIdToken: googleToken('mail-uid', 'mail@example.com', { provider: 'password', email_verified: false })
+    });
+    assert.equal(unverified.statusCode, 403);
+    assert.equal(unverified.json.error, VERIFY_EMAIL_ERROR);
+
+    const verified = mockRes();
+    await handleActivate({
+        method: 'POST',
+        headers: { Authorization: 'Bearer mail' },
+        body: { email: 'mail@example.com', code: CODE, deviceId: 'laptop' }
+    }, verified, {
+        db,
+        verifyIdToken: googleToken('mail-uid', 'mail@example.com', { provider: 'password' })
+    });
+    assert.equal(verified.statusCode, 200, verified.body);
+    assert.equal(db.docs.get('users/mail-uid').plan, 'omnimind_pro');
+    assert.equal(db.docs.get('pro_codes/' + CODE).boundUid, 'mail-uid');
 });
 
 test('failed redemptions stop after five in an hour for that uid', async () => {

@@ -980,7 +980,56 @@
             <p id="private-map-gate-message" class="text-base font-semibold text-slate-800 leading-relaxed">This map is private. Ask the owner to share it with you.</p>
             <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-2">
                 <button type="button" onclick="leavePrivateMapGate()" class="px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">Go to my maps</button>
-                <button type="button" id="private-map-sign-in" onclick="signInFromPrivateMapGate()" class="hidden px-4 py-2 rounded-full bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-sm font-semibold">Sign in</button>
+                <div id="private-map-sign-in" class="hidden w-full max-w-sm mx-auto text-left">
+                    <div class="omni-email-auth flex flex-col gap-2">
+                        <button type="button" onclick="signInWithGoogle()" class="w-full px-4 py-2 rounded-full bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-sm font-semibold">Continue with Google</button>
+                        <form class="omni-auth-form flex flex-col gap-2" onsubmit="submitEmailAuth(event)">
+                            <input type="email" required autocomplete="email" placeholder="Email" class="omni-auth-email w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                            <input type="password" required autocomplete="current-password" placeholder="Password" class="omni-auth-password w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                            <button type="submit" class="omni-auth-submit w-full py-2 px-4 rounded-xl bg-slate-900 text-white font-bold text-xs">Sign in</button>
+                            <div class="flex items-center justify-between gap-2">
+                                <button type="button" class="omni-auth-toggle text-[0.7rem] font-semibold text-purple-700" onclick="toggleEmailAuthMode(event)">Create account</button>
+                                <button type="button" class="omni-auth-forgot text-[0.7rem] text-slate-500 underline" onclick="sendEmailPasswordReset(event)">Forgot password?</button>
+                            </div>
+                            <p class="omni-auth-status text-[0.7rem] text-slate-600 min-h-[1rem]"></p>
+                        </form>
+                        <div class="omni-auth-verify hidden flex flex-col gap-2">
+                            <p class="text-[0.72rem] text-slate-600">Check your inbox for a verification email, then click I've verified.</p>
+                            <button type="button" onclick="confirmEmailVerified(event)" class="w-full py-2 px-4 rounded-xl border border-slate-300 bg-white font-bold text-xs">I've verified</button>
+                            <p class="omni-auth-verify-status text-[0.7rem] text-slate-600"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="account-signin-modal" class="hidden fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4" onclick="if(event.target===this) closeAccountSignIn()">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-sm p-6" onclick="event.stopPropagation()">
+            <div class="flex items-start justify-between gap-3 mb-3">
+                <div>
+                    <h2 class="text-base font-black text-slate-900">Sign in</h2>
+                    <p class="text-xs text-slate-500 mt-1">Continue with Google or use your email and password.</p>
+                </div>
+                <button type="button" onclick="closeAccountSignIn()" class="text-slate-400 hover:text-slate-600 text-sm">✕</button>
+            </div>
+            <div class="omni-email-auth flex flex-col gap-2 text-left">
+                <button type="button" onclick="signInWithGoogle()" class="w-full py-2 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs">Continue with Google</button>
+                <form class="omni-auth-form flex flex-col gap-2" onsubmit="submitEmailAuth(event)">
+                    <input type="email" required autocomplete="email" placeholder="Email" class="omni-auth-email w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                    <input type="password" required autocomplete="current-password" placeholder="Password" class="omni-auth-password w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                    <button type="submit" class="omni-auth-submit w-full py-2 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs">Sign in</button>
+                    <div class="flex items-center justify-between gap-2">
+                        <button type="button" class="omni-auth-toggle text-[0.7rem] font-semibold text-purple-700" onclick="toggleEmailAuthMode(event)">Create account</button>
+                        <button type="button" class="omni-auth-forgot text-[0.7rem] text-slate-500 underline" onclick="sendEmailPasswordReset(event)">Forgot password?</button>
+                    </div>
+                    <p class="omni-auth-status text-[0.7rem] text-slate-600 min-h-[1rem]"></p>
+                </form>
+                <div class="omni-auth-verify hidden flex flex-col gap-2">
+                    <p class="text-[0.72rem] text-slate-600">Check your inbox for a verification email, then click I've verified.</p>
+                    <button type="button" onclick="confirmEmailVerified(event)" class="w-full py-2 px-4 rounded-xl border border-slate-300 bg-white font-bold text-xs">I've verified</button>
+                    <p class="omni-auth-verify-status text-[0.7rem] text-slate-600"></p>
+                </div>
             </div>
         </div>
     </div>
@@ -1928,15 +1977,27 @@
                 <div id="cloud-auth-card" class="p-6 text-center flex flex-col items-center justify-center flex-1 hidden">
                     <img src="/assets/omnimind-map-logo.svg" alt="OmniMind" width="72" height="51" class="omni-logo omni-logo-auth mb-3">
                     <h3 class="font-bold text-base text-slate-800 mb-1">Sign In to Cloud Library</h3>
-                    <p class="text-xs text-slate-500 max-w-sm mb-4 leading-relaxed">Sign in with your Google account or continue as guest to access your online mind maps.</p>
-                    <div class="flex flex-col sm:flex-row items-center gap-2.5">
-                        <button type="button" onclick="signInWithGoogle()" class="w-full sm:w-auto px-5 py-2.5 rounded-full bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold shadow-sm transition-colors flex items-center justify-center gap-2">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
-                            Sign in with Google
-                        </button>
-                        <button type="button" onclick="signInAsGuest()" class="w-full sm:w-auto px-5 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">
-                            Continue as Guest
-                        </button>
+                    <p class="text-xs text-slate-500 max-w-sm mb-4 leading-relaxed">Continue with Google or use your email and password. Guests can still browse without an account.</p>
+                    <div class="w-full max-w-sm flex flex-col items-stretch gap-3 text-left">
+                        <div class="omni-email-auth flex flex-col gap-2">
+                            <button type="button" onclick="signInWithGoogle()" class="w-full px-5 py-2.5 rounded-full bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold shadow-sm transition-colors">Continue with Google</button>
+                            <form class="omni-auth-form flex flex-col gap-2" onsubmit="submitEmailAuth(event)">
+                                <input type="email" required autocomplete="email" placeholder="Email" class="omni-auth-email w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                                <input type="password" required autocomplete="current-password" placeholder="Password" class="omni-auth-password w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                                <button type="submit" class="omni-auth-submit w-full py-2 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs">Sign in</button>
+                                <div class="flex items-center justify-between gap-2">
+                                    <button type="button" class="omni-auth-toggle text-[0.7rem] font-semibold text-purple-700" onclick="toggleEmailAuthMode(event)">Create account</button>
+                                    <button type="button" class="omni-auth-forgot text-[0.7rem] text-slate-500 underline" onclick="sendEmailPasswordReset(event)">Forgot password?</button>
+                                </div>
+                                <p class="omni-auth-status text-[0.7rem] text-slate-600 min-h-[1rem]"></p>
+                            </form>
+                            <div class="omni-auth-verify hidden flex flex-col gap-2">
+                                <p class="text-[0.72rem] text-slate-600">Check your inbox for a verification email, then click I've verified.</p>
+                                <button type="button" onclick="confirmEmailVerified(event)" class="w-full py-2 px-4 rounded-xl border border-slate-300 bg-white font-bold text-xs">I've verified</button>
+                                <p class="omni-auth-verify-status text-[0.7rem] text-slate-600"></p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="signInAsGuest()" class="w-full px-5 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">Continue as Guest</button>
                     </div>
                 </div>
 
@@ -2129,7 +2190,24 @@
                     <div class="p-3 bg-slate-50 rounded-2xl border border-slate-200 flex flex-col gap-2">
                         <span class="text-[0.68rem] font-bold uppercase tracking-wider text-slate-400">Pay with PayPal</span>
                         <div id="paypal-pro-loading" class="rounded-xl bg-slate-200 text-slate-600 text-xs font-semibold h-[45px] flex items-center justify-center">Loading PayPal…</div>
-                        <button type="button" id="paypal-pro-signin" onclick="signInWithGoogle()" class="hidden w-full py-2 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs">Sign in with Google to buy OmniMind Pro</button>
+                        <div id="paypal-pro-signin" class="omni-email-auth hidden flex flex-col gap-2 text-left">
+                            <button type="button" onclick="signInWithGoogle()" class="w-full py-2 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs">Continue with Google</button>
+                            <form class="omni-auth-form flex flex-col gap-2" onsubmit="submitEmailAuth(event)">
+                                <input type="email" required autocomplete="email" placeholder="Email" class="omni-auth-email w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                                <input type="password" required autocomplete="current-password" placeholder="Password" class="omni-auth-password w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                                <button type="submit" class="omni-auth-submit w-full py-2 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs">Sign in</button>
+                                <div class="flex items-center justify-between gap-2">
+                                    <button type="button" class="omni-auth-toggle text-[0.7rem] font-semibold text-purple-700" onclick="toggleEmailAuthMode(event)">Create account</button>
+                                    <button type="button" class="omni-auth-forgot text-[0.7rem] text-slate-500 underline" onclick="sendEmailPasswordReset(event)">Forgot password?</button>
+                                </div>
+                                <p class="omni-auth-status text-[0.7rem] text-slate-600 min-h-[1rem]"></p>
+                            </form>
+                            <div class="omni-auth-verify hidden flex flex-col gap-2">
+                                <p class="text-[0.72rem] text-slate-600">Check your inbox for a verification email, then click I've verified.</p>
+                                <button type="button" onclick="confirmEmailVerified(event)" class="w-full py-2 px-4 rounded-xl border border-slate-300 bg-white font-bold text-xs">I've verified</button>
+                                <p class="omni-auth-verify-status text-[0.7rem] text-slate-600"></p>
+                            </div>
+                        </div>
                         <div id="paypal-pro-button" class="min-h-[45px] hidden"></div>
                         <p id="paypal-pro-status" class="text-[0.7rem] text-slate-500"></p>
                         <button type="button" id="paypal-pro-retry" onclick="retryPayPalCheckout()" class="hidden w-full py-2 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs">Try again</button>
@@ -2139,7 +2217,7 @@
                 <div id="pro-activate-panel" class="hidden">
                     <form id="pro-activate-form" onsubmit="activateOmniMindPro(event)" class="p-3 bg-purple-50/60 rounded-2xl border border-purple-100 flex flex-col gap-2">
                         <p class="font-bold text-slate-800">Already paid? Enter the email and code</p>
-                        <p class="text-[0.68rem] text-slate-500">Sign in with Google first. The Google email has to match the PayPal email, and a code alone cannot claim Pro.</p>
+                        <p class="text-[0.68rem] text-slate-500">Sign in with a verified email first. That email has to match the PayPal email, and a code alone cannot claim Pro.</p>
                         <input id="pro-activate-email" type="email" required autocomplete="email" placeholder="PayPal email" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
                         <input id="pro-activate-code" type="text" required autocomplete="off" placeholder="OMNI-XXXX-XXXX" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono uppercase">
                         <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs">Activate OmniMind Pro</button>
@@ -4289,7 +4367,7 @@
 
         function proGoogleSignedIn() {
             const user = (typeof fbAuth !== 'undefined' && fbAuth && fbAuth.currentUser) || null;
-            return !!(user && user.isAnonymous !== true && user.email);
+            return !!(user && user.isAnonymous !== true && user.email && user.emailVerified === true);
         }
 
         async function getProAuthHeaders() {
@@ -4374,8 +4452,13 @@
                 container.classList.add('hidden');
                 container.dataset.ready = '';
             }
-            if (signin) signin.classList.remove('hidden');
-            if (status) status.textContent = 'Sign in with Google before checkout. Pro is added to that account.';
+            if (signin) {
+                signin.classList.remove('hidden');
+                const user = (typeof fbAuth !== 'undefined' && fbAuth && fbAuth.currentUser) || null;
+                if (user && user.isAnonymous !== true && user.email && user.emailVerified !== true) showEmailVerifyState(signin);
+                else showEmailFormState(signin);
+            }
+            if (status) status.textContent = 'Sign in with a verified email before checkout. Pro is added to that account.';
         }
 
         function showPayPalLoading(show) {
@@ -4574,7 +4657,7 @@
                     return;
                 }
                 if (res.status === 401) {
-                    if (status) status.textContent = (parsedBody.data && parsedBody.data.error) || 'Sign in with Google before recovering a purchase.';
+                    if (status) status.textContent = (parsedBody.data && parsedBody.data.error) || 'Sign in with a verified email before recovering a purchase.';
                     return;
                 }
                 const result = parsedBody.data || {};
@@ -4628,7 +4711,7 @@
                         const headers = await getProAuthHeaders();
                         if (!headers.Authorization) {
                             showPayPalSignInPrompt();
-                            throw new Error('Sign in with Google before checkout');
+                            throw new Error('Sign in with a verified email before checkout');
                         }
                         const res = await fetch('/api/paypal/create-order', {
                             method: 'POST',
@@ -4642,7 +4725,7 @@
                         }
                         if (res.status === 401) {
                             showPayPalSignInPrompt();
-                            throw new Error((parsedBody.data && parsedBody.data.error) || 'Sign in with Google before checkout');
+                            throw new Error((parsedBody.data && parsedBody.data.error) || 'Sign in with a verified email before checkout');
                         }
                         const data = parsedBody.data || {};
                         if (!res.ok || !data.id) {
@@ -4823,8 +4906,8 @@
                 data = await res.json().catch(() => ({}));
                 if (!res.ok || !data.ok) {
                     if (statusEl) {
-                        if (res.status === 401) statusEl.textContent = data.error || 'Sign in with Google to activate OmniMind Pro.';
-                        else if (res.status === 403 && data.error && data.error.indexOf('support@omnimindmap.app') !== -1) statusEl.textContent = data.error;
+                        if (res.status === 401) statusEl.textContent = data.error || 'Sign in to activate OmniMind Pro.';
+                        else if (res.status === 403 && data.error && (data.error.indexOf('support@omnimindmap.app') !== -1 || data.error.indexOf('Verify your email') === 0)) statusEl.textContent = data.error;
                         else if (res.status === 403) statusEl.textContent = "That code and email don't match. Check both and try again.";
                         else if (res.status === 429) statusEl.textContent = (data.error && data.error.indexOf('hour') !== -1) ? data.error : 'Too many tries. Wait a minute and try again.';
                         else statusEl.textContent = data.error || 'Activation failed';
@@ -4887,10 +4970,15 @@
                         updateCloudAuthUI();
                         renderHomepage();
                         if (typeof refreshAiQuota === 'function') refreshAiQuota();
-                        if (user && user.isAnonymous !== true && user.email) {
+                        if (user && user.isAnonymous !== true && user.email && user.emailVerified === true) {
                             bindPendingPayPalPurchase(user);
+                            closeAccountSignIn();
                             const signin = document.getElementById('paypal-pro-signin');
                             if (signin && !signin.classList.contains('hidden')) renderPayPalButton();
+                        } else if (user && user.isAnonymous !== true && user.email && user.emailVerified !== true) {
+                            document.querySelectorAll('.omni-email-auth').forEach(function (root) {
+                                if (!root.classList.contains('hidden') || root.closest('#cloud-auth-card')) showEmailVerifyState(root);
+                            });
                         }
                     });
                     updateCloudAuthUI();
@@ -5151,13 +5239,155 @@
             const provider = new firebase.auth.GoogleAuthProvider();
             fbAuth.signInWithPopup(provider)
                 .then(result => {
-                    setSaveStatus('saved', `✓ Signed in as ${result.user.displayName}`);
+                    setSaveStatus('saved', `✓ Signed in as ${result.user.displayName || result.user.email}`);
                     fetchCloudMaps();
                     retryPendingPrivateShare();
+                    if (result.user && result.user.emailVerified) closeAccountSignIn();
                 })
                 .catch(err => {
                     alert('Google Sign-In notice: ' + err.message + '\n\nTip: In the Firebase console, make sure Google is enabled in Authentication -> Sign-in method.');
                 });
+        }
+
+        function openAccountSignIn() {
+            if (!fbAuth) {
+                toggleCloudConfigModal(true);
+                return;
+            }
+            const modal = document.getElementById('account-signin-modal');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeAccountSignIn() {
+            const modal = document.getElementById('account-signin-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function emailAuthRoot(node) {
+            return node && node.closest ? node.closest('.omni-email-auth') : null;
+        }
+
+        function showEmailFormState(root) {
+            if (!root) return;
+            const form = root.querySelector('.omni-auth-form');
+            const verify = root.querySelector('.omni-auth-verify');
+            if (form) form.classList.remove('hidden');
+            if (verify) verify.classList.add('hidden');
+        }
+
+        function showEmailVerifyState(root) {
+            if (!root) return;
+            const form = root.querySelector('.omni-auth-form');
+            const verify = root.querySelector('.omni-auth-verify');
+            if (form) form.classList.add('hidden');
+            if (verify) verify.classList.remove('hidden');
+        }
+
+        function friendlyEmailAuthError(err) {
+            const code = err && err.code ? String(err.code) : '';
+            if (code === 'auth/wrong-password' || code === 'auth/invalid-credential' || code === 'auth/invalid-login-credentials') return 'Wrong password.';
+            if (code === 'auth/email-already-in-use') return 'That email is already in use.';
+            if (code === 'auth/weak-password') return 'Password is too weak. Use at least 6 characters.';
+            if (code === 'auth/operation-not-allowed') return "Email sign-in isn't enabled yet.";
+            if (code === 'auth/invalid-email') return 'Enter a valid email address.';
+            if (code === 'auth/user-not-found') return 'No account uses that email.';
+            if (code === 'auth/too-many-requests') return 'Too many tries. Wait a minute and try again.';
+            return (err && err.message) ? err.message : 'Sign-in failed.';
+        }
+
+        function toggleEmailAuthMode(event) {
+            const root = emailAuthRoot(event && event.target);
+            if (!root) return;
+            const creating = root.dataset.mode !== 'create';
+            root.dataset.mode = creating ? 'create' : 'signin';
+            const submit = root.querySelector('.omni-auth-submit');
+            const toggle = root.querySelector('.omni-auth-toggle');
+            const password = root.querySelector('.omni-auth-password');
+            if (submit) submit.textContent = creating ? 'Create account' : 'Sign in';
+            if (toggle) toggle.textContent = creating ? 'Sign in' : 'Create account';
+            if (password) password.setAttribute('autocomplete', creating ? 'new-password' : 'current-password');
+            showEmailFormState(root);
+        }
+
+        async function submitEmailAuth(event) {
+            if (event && event.preventDefault) event.preventDefault();
+            const root = emailAuthRoot(event && event.target);
+            if (!root) return;
+            if (!fbAuth) {
+                toggleCloudConfigModal(true);
+                return;
+            }
+            const emailEl = root.querySelector('.omni-auth-email');
+            const passwordEl = root.querySelector('.omni-auth-password');
+            const status = root.querySelector('.omni-auth-status');
+            const email = emailEl ? emailEl.value.trim() : '';
+            const password = passwordEl ? passwordEl.value : '';
+            const creating = root.dataset.mode === 'create';
+            if (status) status.textContent = creating ? 'Creating your account…' : 'Signing in…';
+            try {
+                if (creating) {
+                    const cred = await fbAuth.createUserWithEmailAndPassword(email, password);
+                    await cred.user.sendEmailVerification();
+                    showEmailVerifyState(root);
+                } else {
+                    const cred = await fbAuth.signInWithEmailAndPassword(email, password);
+                    if (cred.user && cred.user.emailVerified !== true) showEmailVerifyState(root);
+                    else if (status) status.textContent = '';
+                }
+            } catch (err) {
+                if (status) status.textContent = friendlyEmailAuthError(err);
+            }
+        }
+
+        async function sendEmailPasswordReset(event) {
+            if (event && event.preventDefault) event.preventDefault();
+            const root = emailAuthRoot(event && event.target);
+            if (!root) return;
+            const emailEl = root.querySelector('.omni-auth-email');
+            const status = root.querySelector('.omni-auth-status');
+            const email = emailEl ? emailEl.value.trim() : '';
+            if (!email) {
+                if (status) status.textContent = 'Enter your email first.';
+                return;
+            }
+            if (!fbAuth) {
+                toggleCloudConfigModal(true);
+                return;
+            }
+            try {
+                await fbAuth.sendPasswordResetEmail(email);
+                if (status) status.textContent = 'Password reset email sent.';
+            } catch (err) {
+                if (status) status.textContent = friendlyEmailAuthError(err);
+            }
+        }
+
+        async function confirmEmailVerified(event) {
+            const root = emailAuthRoot(event && event.target);
+            const status = root ? root.querySelector('.omni-auth-verify-status') : null;
+            const user = (typeof fbAuth !== 'undefined' && fbAuth && fbAuth.currentUser) || null;
+            if (!user || typeof user.reload !== 'function') {
+                if (status) status.textContent = 'Sign in again, then click I\'ve verified.';
+                return;
+            }
+            try {
+                await user.reload();
+            } catch (err) {
+                if (status) status.textContent = friendlyEmailAuthError(err);
+                return;
+            }
+            if (user.emailVerified !== true) {
+                if (status) status.textContent = 'That email is not verified yet. Check your inbox.';
+                return;
+            }
+            if (status) status.textContent = 'Email verified.';
+            showEmailFormState(root);
+            if (root && root.id === 'paypal-pro-signin') root.classList.add('hidden');
+            try { closeAccountSignIn(); } catch (e) {}
+            try { fetchCloudMaps(); } catch (e) {}
+            try { updateCloudAuthUI(); } catch (e) {}
+            try { renderPayPalButton(); } catch (e) {}
+            if (typeof refreshAiQuota === 'function') refreshAiQuota();
         }
 
         function signInAsGuest() {
@@ -6450,7 +6680,9 @@
         }
 
         function signInFromPrivateMapGate() {
-            signInWithGoogle();
+            const panel = document.getElementById('private-map-sign-in');
+            if (panel) panel.classList.remove('hidden');
+            openAccountSignIn();
         }
 
         function retryPendingPrivateShare() {
@@ -14471,14 +14703,7 @@
         async function ensureSignedInForAi() {
             const user = currentAiUser();
             if (user) return user;
-            const limits = aiLimitNumbers();
-            const yes = await showUiConfirm({
-                title: 'Sign in to brainstorm',
-                message: 'AI maps are counted on your account. Sign in with Google to use them. Free accounts get ' + limits.free + ' a day, and Pro gets ' + limits.pro + '.',
-                confirmText: 'Sign in with Google',
-                cancelText: 'Not now'
-            });
-            if (yes && typeof signInWithGoogle === 'function') signInWithGoogle();
+            openAccountSignIn();
             return null;
         }
 
