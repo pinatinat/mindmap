@@ -2129,6 +2129,7 @@
                     <div class="p-3 bg-slate-50 rounded-2xl border border-slate-200 flex flex-col gap-2">
                         <span class="text-[0.68rem] font-bold uppercase tracking-wider text-slate-400">Pay with PayPal</span>
                         <div id="paypal-pro-loading" class="rounded-xl bg-slate-200 text-slate-600 text-xs font-semibold h-[45px] flex items-center justify-center">Loading PayPal…</div>
+                        <button type="button" id="paypal-pro-signin" onclick="signInWithGoogle()" class="hidden w-full py-2 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs">Sign in with Google to buy OmniMind Pro</button>
                         <div id="paypal-pro-button" class="min-h-[45px] hidden"></div>
                         <p id="paypal-pro-status" class="text-[0.7rem] text-slate-500"></p>
                         <button type="button" id="paypal-pro-retry" onclick="retryPayPalCheckout()" class="hidden w-full py-2 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs">Try again</button>
@@ -2138,6 +2139,7 @@
                 <div id="pro-activate-panel" class="hidden">
                     <form id="pro-activate-form" onsubmit="activateOmniMindPro(event)" class="p-3 bg-purple-50/60 rounded-2xl border border-purple-100 flex flex-col gap-2">
                         <p class="font-bold text-slate-800">Already paid? Enter the email and code</p>
+                        <p class="text-[0.68rem] text-slate-500">Sign in with Google first. The Google email has to match the PayPal email, and a code alone cannot claim Pro.</p>
                         <input id="pro-activate-email" type="email" required autocomplete="email" placeholder="PayPal email" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
                         <input id="pro-activate-code" type="text" required autocomplete="off" placeholder="OMNI-XXXX-XXXX" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono uppercase">
                         <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs">Activate OmniMind Pro</button>
@@ -4280,6 +4282,27 @@
             openOmniMindProModal('quota_limit');
         }
 
+        function activePayPalClientId() {
+            if (typeof OMNIMIND_PRO !== 'undefined' && OMNIMIND_PRO.paypalClientId) return String(OMNIMIND_PRO.paypalClientId);
+            return PAYPAL_CLIENT_ID;
+        }
+
+        function proGoogleSignedIn() {
+            const user = (typeof fbAuth !== 'undefined' && fbAuth && fbAuth.currentUser) || null;
+            return !!(user && user.isAnonymous !== true && user.email);
+        }
+
+        async function getProAuthHeaders() {
+            const headers = { 'Content-Type': 'application/json' };
+            const currentUser = (typeof fbAuth !== 'undefined' && fbAuth && fbAuth.currentUser) || null;
+            if (!currentUser || currentUser.isAnonymous === true || typeof currentUser.getIdToken !== 'function') return headers;
+            try {
+                const idToken = await currentUser.getIdToken();
+                if (idToken) headers.Authorization = 'Bearer ' + idToken;
+            } catch (tokenErr) {}
+            return headers;
+        }
+
         function loadPayPalScriptOnce() {
             const currency = (typeof OMNIMIND_PRO !== 'undefined' && OMNIMIND_PRO.currency) ? OMNIMIND_PRO.currency : 'USD';
             return new Promise((resolve, reject) => {
@@ -4299,7 +4322,7 @@
                     }
                     resolve(window.paypal);
                 }
-                script.src = 'https://www.paypal.com/sdk/js?client-id=' + encodeURIComponent(PAYPAL_CLIENT_ID) + '&currency=' + encodeURIComponent(currency) + '&intent=capture';
+                script.src = 'https://www.paypal.com/sdk/js?client-id=' + encodeURIComponent(activePayPalClientId()) + '&currency=' + encodeURIComponent(currency) + '&intent=capture';
                 script.async = true;
                 script.onload = () => {
                     if (window.paypal && window.paypal.Buttons) finish(null);
@@ -4340,6 +4363,19 @@
                 clearTimeout(paypalConfirmTimer);
                 paypalConfirmTimer = null;
             }
+        }
+
+        function showPayPalSignInPrompt() {
+            showPayPalLoading(false);
+            const signin = document.getElementById('paypal-pro-signin');
+            const container = document.getElementById('paypal-pro-button');
+            const status = document.getElementById('paypal-pro-status');
+            if (container) {
+                container.classList.add('hidden');
+                container.dataset.ready = '';
+            }
+            if (signin) signin.classList.remove('hidden');
+            if (status) status.textContent = 'Sign in with Google before checkout. Pro is added to that account.';
         }
 
         function showPayPalLoading(show) {
@@ -4457,6 +4493,7 @@
             currentCloudUserQuota = Math.max(currentCloudUserQuota, PRO_CLOUD_MAPS);
             try { syncProBadges(); } catch (e) {}
             try { updateCloudAuthUI(); } catch (e) {}
+            if (typeof refreshAiQuota === 'function') refreshAiQuota();
         }
 
         async function confirmPayPalOrder(orderId) {
@@ -4467,11 +4504,11 @@
             try {
                 const res = await fetch('/api/paypal/capture-order', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ orderID: pendingPayPalOrderId })
+                    headers: await getProAuthHeaders(),
+                    body: JSON.stringify({ orderID: pendingPayPalOrderId, deviceId: getProDeviceId() })
                 });
                 const parsedBody = await readPayPalJson(res);
-                if (res.status === 401 || !parsedBody.parsed) {
+                if (!parsedBody.parsed) {
                     clearPayPalConfirmTimer();
                     if (status) status.textContent = PAYPAL_SERVER_UNREACHABLE;
                     const check = document.getElementById('paypal-pro-check');
@@ -4494,13 +4531,21 @@
                 if (codeInput && result.code) codeInput.value = result.code;
                 rememberPendingPayPalOrder('');
                 grantLocalPro(result.email, result.code);
-                const note = result.emailed
+                let note = result.emailed
                     ? "You're Pro ✓ We also emailed " + result.code + ' to ' + result.email + '.'
                     : "You're Pro ✓ Your backup code is " + result.code + '. Email delivery is unavailable right now, so save this code.';
+                if (result.activationPending) note += ' Linking Pro to your Google account is still finishing. If it does not show in a minute, contact support@omnimindmap.app.';
                 if (status) status.textContent = note;
             } catch (err) {
                 showPayPalStillConfirming();
             }
+        }
+
+        async function bindPendingPayPalPurchase(user) {
+            if (!user || user.isAnonymous === true) return;
+            const pending = readPendingPayPalOrder();
+            if (!pending) return;
+            try { await confirmPayPalOrder(pending); } catch (e) {}
         }
 
         function recheckPayPalCapture() {
@@ -4520,12 +4565,16 @@
             try {
                 const res = await fetch('/api/paypal/recover-order', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ reference: reference, email: email })
+                    headers: await getProAuthHeaders(),
+                    body: JSON.stringify({ reference: reference, email: email, deviceId: getProDeviceId() })
                 });
                 const parsedBody = await readPayPalJson(res);
-                if (res.status === 401 || !parsedBody.parsed) {
+                if (!parsedBody.parsed) {
                     if (status) status.textContent = PAYPAL_SERVER_UNREACHABLE;
+                    return;
+                }
+                if (res.status === 401) {
+                    if (status) status.textContent = (parsedBody.data && parsedBody.data.error) || 'Sign in with Google before recovering a purchase.';
                     return;
                 }
                 const result = parsedBody.data || {};
@@ -4548,6 +4597,12 @@
             if (!proCheckoutOpen()) return;
             const container = document.getElementById('paypal-pro-button');
             const status = document.getElementById('paypal-pro-status');
+            if (!proGoogleSignedIn()) {
+                showPayPalSignInPrompt();
+                return;
+            }
+            const signin = document.getElementById('paypal-pro-signin');
+            if (signin) signin.classList.add('hidden');
             if (!container || container.dataset.ready === '1') return;
             container.dataset.ready = '1';
             showPayPalLoading(true);
@@ -4570,15 +4625,24 @@
                             throw new Error('PayPal createOrder ran before a click');
                         }
                         paypalClickArmed = false;
+                        const headers = await getProAuthHeaders();
+                        if (!headers.Authorization) {
+                            showPayPalSignInPrompt();
+                            throw new Error('Sign in with Google before checkout');
+                        }
                         const res = await fetch('/api/paypal/create-order', {
                             method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
+                            headers: headers,
                             body: '{}'
                         });
                         const parsedBody = await readPayPalJson(res);
-                        if (res.status === 401 || !parsedBody.parsed) {
+                        if (!parsedBody.parsed) {
                             showPayPalOpenFailure();
                             throw new Error('Checkout server did not return JSON');
+                        }
+                        if (res.status === 401) {
+                            showPayPalSignInPrompt();
+                            throw new Error((parsedBody.data && parsedBody.data.error) || 'Sign in with Google before checkout');
                         }
                         const data = parsedBody.data || {};
                         if (!res.ok || !data.id) {
@@ -4751,24 +4815,18 @@
             if (statusEl) statusEl.textContent = 'Checking code…';
             let data = {};
             try {
-                const headers = { 'Content-Type': 'application/json' };
-                const currentUser = (typeof fbAuth !== 'undefined' && fbAuth && fbAuth.currentUser) || null;
-                if (currentUser && typeof currentUser.getIdToken === 'function') {
-                    try {
-                        const idToken = await currentUser.getIdToken();
-                        if (idToken) headers.Authorization = 'Bearer ' + idToken;
-                    } catch (tokenErr) {}
-                }
                 const res = await fetch('/api/pro/activate', {
                     method: 'POST',
-                    headers: headers,
+                    headers: await getProAuthHeaders(),
                     body: JSON.stringify({ email: email, code: code, deviceId: getProDeviceId() })
                 });
                 data = await res.json().catch(() => ({}));
                 if (!res.ok || !data.ok) {
                     if (statusEl) {
-                        if (res.status === 403) statusEl.textContent = "That code and email don't match. Check both and try again.";
-                        else if (res.status === 429) statusEl.textContent = 'Too many tries. Wait a minute and try again.';
+                        if (res.status === 401) statusEl.textContent = data.error || 'Sign in with Google to activate OmniMind Pro.';
+                        else if (res.status === 403 && data.error && data.error.indexOf('support@omnimindmap.app') !== -1) statusEl.textContent = data.error;
+                        else if (res.status === 403) statusEl.textContent = "That code and email don't match. Check both and try again.";
+                        else if (res.status === 429) statusEl.textContent = (data.error && data.error.indexOf('hour') !== -1) ? data.error : 'Too many tries. Wait a minute and try again.';
                         else statusEl.textContent = data.error || 'Activation failed';
                     }
                     return;
@@ -4791,6 +4849,7 @@
             try { renderCloudMapsList(); } catch (e) { console.warn('Cloud list did not refresh:', e); }
             try { renderHomepage(); } catch (e) { console.warn('Homepage did not refresh:', e); }
             try { updateCloudAuthUI(); } catch (e) { console.warn('Account header did not refresh:', e); }
+            if (typeof refreshAiQuota === 'function') refreshAiQuota();
             showYoureProConfirmation();
         }
 
@@ -4828,6 +4887,11 @@
                         updateCloudAuthUI();
                         renderHomepage();
                         if (typeof refreshAiQuota === 'function') refreshAiQuota();
+                        if (user && user.isAnonymous !== true && user.email) {
+                            bindPendingPayPalPurchase(user);
+                            const signin = document.getElementById('paypal-pro-signin');
+                            if (signin && !signin.classList.contains('hidden')) renderPayPalButton();
+                        }
                     });
                     updateCloudAuthUI();
                     return true;

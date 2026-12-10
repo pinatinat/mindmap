@@ -53,11 +53,13 @@ function mockRes() {
     };
 }
 
-test('codes look like OMNI-XXXX-XXXX and avoid ambiguous characters', () => {
+test('codes carry at least 128 bits and avoid ambiguous characters', () => {
     const seen = new Set();
     for (let i = 0; i < 20; i++) {
         const code = generateProCode();
-        assert.match(code, /^OMNI-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}$/);
+        assert.match(code, /^OMNI(?:-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}){6}-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{2}$/);
+        const body = code.slice(5).replace(/-/g, '');
+        assert.equal(body.length, 26);
         seen.add(code);
     }
     assert.ok(seen.size > 1);
@@ -146,12 +148,24 @@ test('create order uses pro-config and stays closed while checkout is off', asyn
     assert.equal(orderBody.purchase_units[0].amount.currency_code, 'USD');
     assert.equal(orderBody.purchase_units[0].custom_id, 'omnimind_pro');
 
+    const unsigned = mockRes();
+    await handleCreateOrder({ method: 'POST' }, unsigned, { config, fetchImpl, pro: Object.assign({}, OMNIMIND_PRO, { checkoutEnabled: true }) });
+    assert.equal(unsigned.statusCode, 401);
+
     const open = mockRes();
-    await handleCreateOrder({ method: 'POST' }, open, { config, fetchImpl, pro: OMNIMIND_PRO.checkoutEnabled ? OMNIMIND_PRO : Object.assign({}, OMNIMIND_PRO, { checkoutEnabled: true }) });
+    await handleCreateOrder({
+        method: 'POST',
+        headers: { Authorization: 'Bearer good' }
+    }, open, {
+        config,
+        fetchImpl,
+        pro: Object.assign({}, OMNIMIND_PRO, { checkoutEnabled: true }),
+        verifyIdToken: async () => ({ uid: 'buyer-uid', email: 'buyer@example.com', email_verified: true, firebase: { sign_in_provider: 'google.com' } })
+    });
     assert.equal(open.statusCode, 200);
     assert.equal(orderBody.purchase_units[0].amount.value, OMNIMIND_PRO.priceUsd);
     assert.equal(orderBody.purchase_units[0].amount.currency_code, OMNIMIND_PRO.currency);
-    assert.equal(orderBody.purchase_units[0].custom_id, 'omnimind_pro');
+    assert.equal(orderBody.purchase_units[0].custom_id, 'omnimind_pro|uid=buyer-uid');
 });
 
 test('readCompletedPurchase accepts only custom_id omnimind_pro', () => {
@@ -571,7 +585,7 @@ test('preview create and capture call the sandbox API and keep the $9 price', as
             const body = JSON.parse(options.body);
             assert.equal(body.purchase_units[0].amount.value, '9.00');
             assert.equal(body.purchase_units[0].amount.currency_code, 'USD');
-            assert.equal(body.purchase_units[0].custom_id, 'omnimind_pro');
+            assert.equal(body.purchase_units[0].custom_id, 'omnimind_pro|uid=preview-user');
             return { ok: true, json: async () => ({ id: 'ORDER-PREVIEW' }) };
         }
         if (String(url).includes('/capture')) {
@@ -590,7 +604,12 @@ test('preview create and capture call the sandbox API and keep the $9 price', as
         };
     };
     const created = mockRes();
-    await handleCreateOrder({ method: 'POST' }, created, { env: previewEnv, fetchImpl, config: paypalConfig(previewEnv) });
+    await handleCreateOrder({ method: 'POST', headers: { Authorization: 'Bearer good' } }, created, {
+        env: previewEnv,
+        fetchImpl,
+        config: paypalConfig(previewEnv),
+        verifyIdToken: async () => ({ uid: 'preview-user', email: 'buyer@example.com', email_verified: true, firebase: { sign_in_provider: 'google.com' } })
+    });
     assert.equal(created.statusCode, 200);
     assert.equal(created.json.id, 'ORDER-PREVIEW');
     assert.ok(urls.every((url) => url.startsWith(PAYPAL_SANDBOX_API)));
@@ -623,9 +642,14 @@ test('pro-checkout script follows the same gate and loads via a Windows-style pa
     handleProCheckoutScript({ method: 'GET' }, off, { env: { VERCEL_ENV: 'production', OMNIMIND_CHECKOUT: 'true' } });
     assert.match(off.body, /checkoutEnabled=false/);
     const on = scriptRes();
-    handleProCheckoutScript({ method: 'GET' }, on, { env: { VERCEL_ENV: 'preview', PAYPAL_ENV: 'live' } });
+    handleProCheckoutScript({ method: 'GET' }, on, { env: { VERCEL_ENV: 'preview', PAYPAL_ENV: 'live', PAYPAL_CLIENT_ID: 'sandbox-client' } });
     assert.match(on.body, /checkoutEnabled=true/);
+    assert.match(on.body, /paypalClientId="sandbox-client"/);
     assert.equal(on.headers['Cache-Control'], 'no-store');
+    const productionId = scriptRes();
+    handleProCheckoutScript({ method: 'GET' }, productionId, { env: { VERCEL_ENV: 'production', PAYPAL_ENV: 'live', PAYPAL_CLIENT_ID: 'live-client', OMNIMIND_CHECKOUT: 'true' } });
+    assert.match(productionId.body, /checkoutEnabled=false/);
+    assert.doesNotMatch(productionId.body, /paypalClientId/);
 
     const rel = path.win32.join('api', 'pro-checkout.js');
     const abs = path.join.apply(path, [path.resolve(__dirname, '..')].concat(rel.split(path.win32.sep)));
@@ -643,8 +667,12 @@ test('activate endpoint returns the server decision', async () => {
     const res = mockRes();
     await handleActivate({
         method: 'POST',
+        headers: { Authorization: 'Bearer good' },
         body: { email: 'buyer@example.com', code: 'OMNI-ZZZZ-9999', deviceId: 'phone-1' }
-    }, res, { db });
+    }, res, {
+        db,
+        verifyIdToken: async () => ({ uid: 'buyer-1', email: 'buyer@example.com', email_verified: true, firebase: { sign_in_provider: 'google.com' } })
+    });
     assert.equal(res.statusCode, 200);
     assert.equal(res.json.ok, true);
     const missing = mockRes();
@@ -695,34 +723,46 @@ test('recovery requires a PayPal id and the matching payer email, and repeats th
         }
         return { ok: false, status: 404, json: async () => ({ name: 'RESOURCE_NOT_FOUND' }) };
     };
-    const req = (body) => ({ method: 'POST', body, headers: { 'x-real-ip': '203.0.113.9' }, socket: {} });
+    const req = (body) => ({
+        method: 'POST',
+        body,
+        headers: { 'x-real-ip': '203.0.113.9', Authorization: 'Bearer good' },
+        socket: {}
+    });
+    const recoverDeps = {
+        config,
+        fetchImpl,
+        db,
+        resendKey: '',
+        verifyIdToken: async () => ({ uid: 'buyer-1', email: 'buyer@example.com', email_verified: true, firebase: { sign_in_provider: 'google.com' } })
+    };
     const idOnly = mockRes();
-    await handleRecoverOrder(req({ reference: '2GG279541U471931P' }), idOnly, { config, fetchImpl, db, resendKey: '' });
+    await handleRecoverOrder(req({ reference: '2GG279541U471931P' }), idOnly, recoverDeps);
     assert.equal(idOnly.statusCode, 400);
     assert.equal(idOnly.json.error, RECOVER_NEED_BOTH);
     const emailOnly = mockRes();
-    await handleRecoverOrder(req({ email: 'buyer@example.com' }), emailOnly, { config, fetchImpl, db, resendKey: '' });
+    await handleRecoverOrder(req({ email: 'buyer@example.com' }), emailOnly, recoverDeps);
     assert.equal(emailOnly.statusCode, 400);
     assert.equal(emailOnly.json.error, RECOVER_NEED_BOTH);
     assert.equal(calls.length, 0);
     const wrong = mockRes();
-    await handleRecoverOrder(req({ reference: '2GG279541U471931P', email: 'other@example.com' }), wrong, { config, fetchImpl, db, resendKey: '' });
+    await handleRecoverOrder(req({ reference: '2GG279541U471931P', email: 'other@example.com' }), wrong, recoverDeps);
     assert.equal(wrong.statusCode, 403);
     assert.equal(wrong.json.error, RECOVER_MISMATCH);
     assert.equal([...db.docs.keys()].filter((key) => key.startsWith('pro_captures/')).length, 0);
     const unknown = mockRes();
-    await handleRecoverOrder(req({ reference: 'DOES-NOT-EXIST', email: 'buyer@example.com' }), unknown, { config, fetchImpl, db, resendKey: '' });
+    await handleRecoverOrder(req({ reference: 'DOES-NOT-EXIST', email: 'buyer@example.com' }), unknown, recoverDeps);
     assert.equal(unknown.statusCode, 403);
     assert.equal(unknown.json.error, RECOVER_MISMATCH);
     const pair = { reference: '2GG279541U471931P', email: ' Buyer@Example.com ' };
     const first = mockRes();
-    await handleRecoverOrder(req(pair), first, { config, fetchImpl, db, resendKey: '' });
+    await handleRecoverOrder(req(pair), first, recoverDeps);
     assert.equal(first.statusCode, 200);
     assert.equal(first.json.ok, true);
     assert.equal(first.json.alreadyIssued, false);
     assert.equal(first.json.email, 'buyer@example.com');
     const second = mockRes();
-    await handleRecoverOrder(req(pair), second, { config, fetchImpl, db, resendKey: '' });
+    await handleRecoverOrder(req(pair), second, recoverDeps);
     assert.equal(second.statusCode, 200);
     assert.equal(second.json.alreadyIssued, true);
     assert.equal(second.json.code, first.json.code);

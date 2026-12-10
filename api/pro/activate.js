@@ -1,39 +1,11 @@
 const { activateProCode, normalizeEmail } = require('../../lib/pro-store');
-const { getFirestore, verifyIdToken } = require('../../lib/firebase');
-const { enforceActivationRateLimit, clientIp } = require('../../lib/rate-limit');
+const { verifiedAccountUidFromRequest } = require('../../lib/auth');
+const { getFirestore } = require('../../lib/firebase');
+const { enforceActivationRateLimit, redemptionFailuresAllowed, recordRedemptionFailure, clientIp } = require('../../lib/rate-limit');
 const { sendJson, readBody, httpError, run } = require('../../lib/http');
 
-function authorizationHeader(req) {
-    const headers = (req && req.headers) || {};
-    let header = '';
-    Object.keys(headers).forEach((key) => {
-        if (String(key).toLowerCase() === 'authorization') header = headers[key];
-    });
-    return String(header || '');
-}
-
-/**
- * A Firebase ID token binds Pro to that account only when the token is valid,
- * the email is verified, and it is the same email as the activation request.
- * Anything else leaves activation device-only. The request body never supplies the uid.
- */
-async function accountUidFromRequest(req, email, deps) {
-    const match = /^Bearer\s+(\S+)/i.exec(authorizationHeader(req).trim());
-    if (!match) return null;
-    const verify = deps.verifyIdToken || verifyIdToken;
-    let decoded;
-    try {
-        decoded = await verify(match[1]);
-    } catch (err) {
-        if (err && err.status === 503) throw err;
-        return null;
-    }
-    if (!decoded || decoded.email_verified !== true) return null;
-    const uid = String(decoded.uid || '').trim();
-    if (!uid || uid.includes('/')) return null;
-    if (normalizeEmail(decoded.email) !== normalizeEmail(email)) return null;
-    return uid;
-}
+const MISMATCH = "That code and email don't match. Check both and try again.";
+const HOUR_LIMIT = 'Too many tries. Wait an hour and try again.';
 
 async function handleActivate(req, res, deps = {}) {
     if (req.method === 'OPTIONS') {
@@ -47,6 +19,7 @@ async function handleActivate(req, res, deps = {}) {
     await run(res, async () => {
         const body = readBody(req);
         if (body === null) throw httpError(400, 'Invalid JSON');
+        const account = await verifiedAccountUidFromRequest(req, deps);
         const db = deps.db || getFirestore();
         const limit = deps.enforceRateLimit || enforceActivationRateLimit;
         const ip = (deps.clientIp || clientIp)(req);
@@ -55,14 +28,29 @@ async function handleActivate(req, res, deps = {}) {
             sendJson(res, 429, { ok: false, error: 'Too many tries. Wait a minute and try again.' });
             return;
         }
-        const uid = await accountUidFromRequest(req, body.email, deps);
+        const hour = deps.redemptionFailuresAllowed || redemptionFailuresAllowed;
+        const hourDecision = await hour(db, { uid: account.uid, ip, now: deps.now });
+        if (!hourDecision || hourDecision.allowed === false) {
+            sendJson(res, 429, { ok: false, error: HOUR_LIMIT });
+            return;
+        }
+        const recordFailure = deps.recordRedemptionFailure || recordRedemptionFailure;
+        const typed = normalizeEmail(body.email || account.email);
+        if (!typed || typed !== account.email) {
+            await recordFailure(db, { uid: account.uid, ip, now: deps.now });
+            sendJson(res, 403, { ok: false, error: MISMATCH });
+            return;
+        }
         const result = await activateProCode(db, {
-            email: body.email,
+            email: account.email,
             code: body.code,
             deviceId: body.deviceId,
-            uid
+            uid: account.uid,
+            boundUid: account.uid,
+            path: 'activate'
         });
         if (!result.ok) {
+            await recordFailure(db, { uid: account.uid, ip, now: deps.now });
             sendJson(res, result.status || 400, { ok: false, error: result.error });
             return;
         }
@@ -72,4 +60,4 @@ async function handleActivate(req, res, deps = {}) {
 
 module.exports = (req, res) => handleActivate(req, res);
 module.exports.handleActivate = handleActivate;
-module.exports.accountUidFromRequest = accountUidFromRequest;
+module.exports.HOUR_LIMIT = HOUR_LIMIT;
