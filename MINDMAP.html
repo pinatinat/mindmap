@@ -1888,8 +1888,8 @@
     </div>
 
     <!-- PROJECT MANAGER MODAL -->
-    <div id="project-manager-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm hidden" onclick="if(event.target===this) toggleProjectManagerModal(false)">
-        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl max-h-[85vh] flex flex-col overflow-hidden mx-4" onclick="event.stopPropagation()">
+    <div id="project-manager-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm hidden" onclick="if(event.target===event.currentTarget) toggleProjectManagerModal(false)">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl max-h-[85vh] flex flex-col overflow-hidden mx-4">
             <!-- Modal Header -->
             <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
                 <div class="flex items-center gap-2.5">
@@ -2277,8 +2277,8 @@
             </div>
         </div>
     </div>
-    <div id="share-team-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm hidden" onclick="if(event.target===this) closeShareModal()">
-        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg flex flex-col overflow-hidden mx-4" onclick="event.stopPropagation()">
+    <div id="share-team-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm hidden" onclick="if(event.target===event.currentTarget) closeShareModal()">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg flex flex-col overflow-hidden mx-4">
             <!-- Header -->
             <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
                 <div class="flex items-center gap-2.5">
@@ -4925,10 +4925,14 @@
             modal.classList.remove('hidden');
             if (!restoreOnly) renderPayPalButton();
             if (focusBackup) {
+                const activatePanel = document.getElementById('pro-activate-panel');
                 const codeInput = document.getElementById('pro-activate-code');
-                if (codeInput && typeof codeInput.focus === 'function') {
-                    setTimeout(function () { codeInput.focus(); }, 0);
-                }
+                setTimeout(function () {
+                    if (activatePanel && typeof activatePanel.scrollIntoView === 'function') {
+                        activatePanel.scrollIntoView({ block: 'center' });
+                    }
+                    if (codeInput && typeof codeInput.focus === 'function') codeInput.focus();
+                }, 0);
             }
         }
 

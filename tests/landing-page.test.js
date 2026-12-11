@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
+const { JSDOM } = require('jsdom');
 
 const root = path.join(__dirname, '..');
 
@@ -101,7 +102,9 @@ test('the landing page keeps the public copy, links, and meta tags', () => {
     assert.match(html, /name="description"/);
     assert.match(html, /params\.has\('map'\) \|\| params\.has\('share'\) \|\| params\.has\('id'\)/);
     assert.match(html, /location\.replace\('\/app' \+ window\.location\.search \+ window\.location\.hash\)/);
+    assert.match(html, /Click a branch to preview the canvas\./);
     assert.doesNotMatch(html, /auto-generate maps with AI/i);
+    assert.doesNotMatch(html, /\bAI\b/);
     assert.doesNotMatch(html, /3 Cloud Slots/);
     assert.doesNotMatch(html, /sync your top 5 maps/);
     assert.doesNotMatch(html, /unlimited cloud/i);
@@ -264,6 +267,103 @@ test('landing upgrade links open the Pro modal, and restore focuses the backup c
     consume();
     assert.deepEqual(opened, ['landing_upgrade']);
     assert.equal(replaced[0], '/app');
+});
+
+test('library and share modal clicks reach delegated actions without closing the dialog', () => {
+    const html = read('MINDMAP.html');
+    const library = html.slice(html.indexOf('<div id="project-manager-modal"'), html.indexOf('<!-- CLOUD CONFIG MODAL -->'));
+    const share = html.slice(html.indexOf('<div id="share-team-modal"'), html.indexOf('<!-- EXPORT IMAGE MODAL -->'));
+    assert.match(library, /event\.target\s*===\s*event\.currentTarget/);
+    assert.match(share, /event\.target\s*===\s*event\.currentTarget/);
+    assert.doesNotMatch(library, /stopPropagation/);
+    assert.doesNotMatch(share, /stopPropagation/);
+    assert.match(html, /data-omni-action="delete-cloud-map"/);
+
+    const dom = new JSDOM('<body>' + library + share + '</body>', { runScripts: 'outside-only' });
+    const { document, window } = dom.window;
+    const reached = [];
+    let closed = '';
+    window.toggleProjectManagerModal = () => { closed = 'library'; };
+    window.closeShareModal = () => { closed = 'share'; };
+    document.addEventListener('click', (event) => {
+        const el = event.target.closest && event.target.closest('[data-omni-action]');
+        if (el) reached.push(el.getAttribute('data-omni-action'));
+    });
+    const libraryInner = document.querySelector('#project-manager-modal > div');
+    const deleteBtn = document.createElement('button');
+    deleteBtn.setAttribute('data-omni-action', 'delete-cloud-map');
+    libraryInner.appendChild(deleteBtn);
+    deleteBtn.click();
+    assert.deepEqual(reached, ['delete-cloud-map']);
+    assert.equal(closed, '');
+    const libraryModal = document.getElementById('project-manager-modal');
+    global.toggleProjectManagerModal = window.toggleProjectManagerModal;
+    const closeLibrary = new Function('event', libraryModal.getAttribute('onclick'));
+    closeLibrary.call(libraryModal, { target: deleteBtn, currentTarget: libraryModal });
+    assert.equal(closed, '');
+    closeLibrary.call(libraryModal, { target: libraryModal, currentTarget: libraryModal });
+    assert.equal(closed, 'library');
+
+    const shareInner = document.querySelector('#share-team-modal > div');
+    const inviteBtn = document.createElement('button');
+    inviteBtn.setAttribute('data-omni-action', 'remove-invite');
+    shareInner.appendChild(inviteBtn);
+    inviteBtn.click();
+    assert.deepEqual(reached, ['delete-cloud-map', 'remove-invite']);
+});
+
+test('restore opens the Already paid section, scrolls to it, and focuses the code', async () => {
+    const html = read('MINDMAP.html');
+    assert.match(extractFunction(html, 'openOmniMindProModal'), /pro-activate-panel/);
+    assert.match(extractFunction(html, 'openOmniMindProModal'), /scrollIntoView\(\{ block: 'center' \}\)/);
+    function element() {
+        return { textContent: '', value: '', classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } } };
+    }
+    const scrolled = [];
+    const activate = element();
+    activate.scrollIntoView = (opts) => { scrolled.push(opts); };
+    const code = element();
+    let focused = false;
+    code.focus = () => { focused = true; };
+    const modal = element();
+    const nodes = {
+        'omnimind-pro-modal': modal,
+        'pro-activate-panel': activate,
+        'pro-activate-code': code,
+        'pro-activate-email': element(),
+        'pro-activate-status': element(),
+        'pro-modal-title': element(),
+        'pro-modal-tagline': element(),
+        'pro-modal-price': element(),
+        'pro-modal-amount': element(),
+        'pro-modal-price-note': element(),
+        'pro-checkout-panel': element(),
+        'pro-feature-list': element(),
+        'pro-recover-panel': element(),
+        'home-footer-pro-line': element(),
+        'quota-upgrade-btn': element(),
+        'quota-upgrade-label': element()
+    };
+    global.document = { getElementById(id) { return nodes[id] || null; } };
+    global.OMNIMIND_PRO = { checkoutEnabled: false, priceUsd: '9.00', currency: 'USD' };
+    global.formatOmniMindProPrice = () => '$9';
+    global.isPro = () => false;
+    global.readLocalProActivation = () => null;
+    global.currentCloudUser = null;
+    global.renderPayPalButton = () => {};
+    const open = new Function(
+        [
+            extractFunction(html, 'proCheckoutOpen'),
+            extractFunction(html, 'syncQuotaUpgradeOffer'),
+            extractFunction(html, 'applyProOfferCopy'),
+            extractFunction(html, 'openOmniMindProModal')
+        ].join('\n') + '\nreturn openOmniMindProModal;'
+    )();
+    open('backup_code');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.deepEqual(scrolled, [{ block: 'center' }]);
+    assert.equal(focused, true);
+    assert.equal(activate.classList.contains('hidden'), false);
 });
 
 test('analytics is a static script and serverless functions stay at 7', () => {
