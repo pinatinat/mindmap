@@ -30,14 +30,16 @@ The page embeds the public sandbox client id so the PayPal button can load. That
 1. In the PayPal developer dashboard, open the sandbox app and copy the client id and secret into `PAYPAL_CLIENT_ID` and `PAYPAL_CLIENT_SECRET`.
 2. Set `PAYPAL_ENV=sandbox`.
 3. Add a webhook for `https://<your-domain>/api/paypal/webhook` subscribed to `PAYMENT.CAPTURE.COMPLETED`. Copy its webhook id into `PAYPAL_WEBHOOK_ID`.
-4. Checkout calls `POST /api/paypal/create-order` and `POST /api/paypal/capture-order`. The server creates an order for `priceUsd` in `pro-config.js` and captures it. The browser cannot choose the amount. While `checkoutEnabled` is false, create-order refuses and the app says “OmniMind Pro, coming soon”.
-5. The webhook verifies the PayPal signature, then issues the same code for that capture id. Repeating the capture or the webhook does not mint a second code or send a second email.
+4. Checkout calls `POST /api/paypal/create-order` and `POST /api/paypal/capture-order`. The server creates an order for `priceUsd` in `pro-config.js` and captures it. The browser cannot choose the amount. While `checkoutEnabled` is false, create-order refuses and the app says “OmniMind Pro, coming soon”. Production never turns checkout on.
+5. The buyer has to be signed in with a verified email before PayPal buttons appear. Continue with Google, or use email and password (Sign in / Create account, plus Forgot password). Creating an account sends a verification email with no continue link. Until that email is verified, PayPal buttons stay hidden and Pro activation is refused. Anonymous guests stay blocked. Enable the Email/Password provider in the Firebase console before email sign-in will work. This repo does not change Firebase settings. `create-order` checks the Firebase ID token (`Authorization: Bearer`) and stores that uid in the PayPal `custom_id` (`omnimind_pro|uid=...`) along with the existing `omnimind_pro` marker. `capture-order` grants Pro to that uid. The response still includes a backup code.
+6. `GET /api/pro-checkout.js` sets `OMNIMIND_PRO.checkoutEnabled`. It adds `OMNIMIND_PRO.paypalClientId` only when checkout is enabled, using `PAYPAL_CLIENT_ID`. The page prefers that id over the sandbox id baked into the HTML, so a preview cannot load the live PayPal script. Production leaves the client id out of the script because checkout stays off.
+7. The webhook verifies the PayPal signature, then issues the same code for that capture id. Repeating the capture or the webhook does not mint a second code or send a second email. A capture that PayPal has already completed still returns success if linking the Google account fails. That response includes `activationPending: true`. The payment is not reported as failed.
 
 ## Firebase
 
 1. Firebase project `omnimindmap` (or the project in the page config).
 2. Download a service account JSON and set `FIREBASE_SERVICE_ACCOUNT` to the raw JSON string.
-3. Deploy `firestore.rules` (`firebase deploy --only firestore:rules`). Clients cannot read or write `pro_codes`, `pro_captures`, `rate_limits`, or `ai_usage`. The Admin SDK bypasses those rules. Publish the rules after this change or AI counters are only protected by the default deny.
+3. Deploy `firestore.rules` (`firebase deploy --only firestore:rules`). Clients cannot read or write `pro_codes`, `pro_captures`, `pro_audit`, `rate_limits`, or `ai_usage`. The Admin SDK bypasses those rules. Publish the rules after this change or AI counters and Pro audit rows are only protected by the default deny. This repo change does not deploy the rules.
 4. `users/{uid}` can be read only by that user (`get`, never `list`). The owner may create and update the profile, but cannot set or change `plan`, `maxMaps`, `codeUsed`, or `proActivatedAt`. Those fields are written by the server.
 5. `users/{uid}/maps/{mapId}` is fully readable and writable by the owner, with basic type and size checks. A map with no `shareSettings` is owner-only. Signed-in users (including anonymous guests) can `get` a map, but never `list` someone else's maps, when `shareSettings.accessLevel` is `view` or `edit`. `restricted` also requires `email_verified` and a lower-cased address in `shareSettings.invitedEmails`. Collaborators can update only `data`, `nodeCount`, and `updatedAt`, and only when access is `edit` or their verified email is in `shareSettings.editorEmails`. They cannot create, delete, or change `shareSettings`, `name`, or `userId`.
 
@@ -55,7 +57,13 @@ Resend sends from `OmniMind <support@omnimindmap.app>`. Verify the `omnimindmap.
 
 ## Activate in the app
 
-The buyer enters the PayPal email and the code. `POST /api/pro/activate` checks both and records the device. A code allows about 3 devices. The same device can activate again. A fourth distinct device is rejected. The browser stores a local verified flag and `isPro()` follows that flag. The client does not write the code to Firestore.
+PayPal checkout grants Pro to the Google account that started checkout. The server writes `users/{uid}` with `plan: omnimind_pro`, `maxMaps: 50`, `codeUsed`, and `proActivatedAt`. The backup code is long (at least 128 bits from `crypto.randomBytes`), single-use for one account, and stored with `boundUid`. Another account that submits that code is rejected and told to contact support@omnimindmap.app. The owner can move Pro by hand. A leaked code by itself never grants Pro.
+
+`POST /api/pro/activate` and `POST /api/paypal/recover-order` are the fallback. Both require a verified Google user. They allow the claim only when that Google email matches the PayPal payer email, or when the code is not bound yet and the email matches. If the code is already bound to a different uid, the response tells the person to contact support. The same device can activate again. A fourth distinct device is rejected. Five failed redemption attempts in an hour, per uid and per IP, return `429`. Those counters live in `rate_limits` and are not readable by clients.
+
+Each successful claim also writes `pro_audit/{id}` with the uid, the code, the time, and the path (`capture`, `recover`, or `activate`). Clients cannot read or write that collection.
+
+After Pro activates, the page refreshes the AI quota. Signing in with Google retries a PayPal order that was still pending in this browser. The browser stores a local verified flag and `isPro()` follows that flag. The client does not write the code to Firestore.
 
 ## Legal
 

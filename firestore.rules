@@ -109,12 +109,15 @@ service cloud.firestore {
         && request.resource.data.nodeCount <= 100000;
     }
 
-    // Pro codes, capture records, rate-limit counters, and AI usage counters
-    // are server-only (Admin SDK). Clients cannot read or change ai_usage.
+    // Pro codes, capture records, audit rows, rate-limit counters, and AI usage
+    // counters are server-only (Admin SDK). Clients cannot read or write them.
     match /pro_codes/{code} {
       allow read, write: if false;
     }
     match /pro_captures/{captureId} {
+      allow read, write: if false;
+    }
+    match /pro_audit/{auditId} {
       allow read, write: if false;
     }
     match /rate_limits/{bucketId} {

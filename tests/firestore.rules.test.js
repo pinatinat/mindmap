@@ -239,9 +239,13 @@ test('restricted maps require a verified email on the invite or editor list', as
     await assertFails(deleteDoc(doc(verifiedEditor, 'users/owner/maps/restricted1')));
 });
 
-test('clients cannot read pro codes or rate limit counters', async () => {
+test('clients cannot read pro codes, audit rows, or rate limit counters', async () => {
     const owner = asUser('owner', { email: 'owner@example.com', email_verified: true });
+    const signedOut = testEnv.unauthenticatedContext().firestore();
     await assertFails(getDoc(doc(owner, 'pro_codes/OMNI-ABCD-2345')));
+    await assertFails(getDoc(doc(owner, 'pro_audit/claim-1')));
+    await assertFails(setDoc(doc(owner, 'pro_audit/claim-1'), { uid: 'owner', code: 'OMNI-ABCD-2345' }));
+    await assertFails(getDoc(doc(signedOut, 'pro_audit/claim-1')));
     await assertFails(getDoc(doc(owner, 'rate_limits/ip_abc')));
     await assertFails(setDoc(doc(owner, 'rate_limits/ip_abc'), { count: 0 }));
 });
