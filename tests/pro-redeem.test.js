@@ -84,7 +84,7 @@ test('the redeem panel stays visible while checkout is off', () => {
     assert.equal(nodes['pro-checkout-panel'].classList.contains('hidden'), true);
     assert.equal(nodes['quota-upgrade-btn'].classList.contains('hidden'), true);
     assert.equal(nodes['quota-upgrade-label'].textContent, '');
-    assert.match(html, /await currentUser\.getIdToken\(\)/);
+    assert.match(html, /await currentUser\.getIdToken\(true\)/);
     assert.match(html, /That code and email don't match\. Check both and try again\./);
     assert.match(html, /Too many tries\. Wait a minute and try again\./);
 });

@@ -994,7 +994,7 @@
                             <p class="omni-auth-status text-[0.7rem] text-slate-600 min-h-[1rem]"></p>
                         </form>
                         <div class="omni-auth-verify hidden flex flex-col gap-2">
-                            <p class="text-[0.72rem] text-slate-600">Check your inbox for a verification email, then click I've verified.</p>
+                            <p class="text-[0.72rem] text-slate-600">Check your inbox<span class="omni-auth-verify-email"></span> for a verification email, then click I've verified.</p>
                             <button type="button" onclick="confirmEmailVerified(event)" class="w-full py-2 px-4 rounded-xl border border-slate-300 bg-white font-bold text-xs">I've verified</button>
                             <p class="omni-auth-verify-status text-[0.7rem] text-slate-600"></p>
                         </div>
@@ -1026,7 +1026,7 @@
                     <p class="omni-auth-status text-[0.7rem] text-slate-600 min-h-[1rem]"></p>
                 </form>
                 <div class="omni-auth-verify hidden flex flex-col gap-2">
-                    <p class="text-[0.72rem] text-slate-600">Check your inbox for a verification email, then click I've verified.</p>
+                    <p class="text-[0.72rem] text-slate-600">Check your inbox<span class="omni-auth-verify-email"></span> for a verification email, then click I've verified.</p>
                     <button type="button" onclick="confirmEmailVerified(event)" class="w-full py-2 px-4 rounded-xl border border-slate-300 bg-white font-bold text-xs">I've verified</button>
                     <p class="omni-auth-verify-status text-[0.7rem] text-slate-600"></p>
                 </div>
@@ -1992,7 +1992,7 @@
                                 <p class="omni-auth-status text-[0.7rem] text-slate-600 min-h-[1rem]"></p>
                             </form>
                             <div class="omni-auth-verify hidden flex flex-col gap-2">
-                                <p class="text-[0.72rem] text-slate-600">Check your inbox for a verification email, then click I've verified.</p>
+                                <p class="text-[0.72rem] text-slate-600">Check your inbox<span class="omni-auth-verify-email"></span> for a verification email, then click I've verified.</p>
                                 <button type="button" onclick="confirmEmailVerified(event)" class="w-full py-2 px-4 rounded-xl border border-slate-300 bg-white font-bold text-xs">I've verified</button>
                                 <p class="omni-auth-verify-status text-[0.7rem] text-slate-600"></p>
                             </div>
@@ -2203,7 +2203,7 @@
                                 <p class="omni-auth-status text-[0.7rem] text-slate-600 min-h-[1rem]"></p>
                             </form>
                             <div class="omni-auth-verify hidden flex flex-col gap-2">
-                                <p class="text-[0.72rem] text-slate-600">Check your inbox for a verification email, then click I've verified.</p>
+                                <p class="text-[0.72rem] text-slate-600">Check your inbox<span class="omni-auth-verify-email"></span> for a verification email, then click I've verified.</p>
                                 <button type="button" onclick="confirmEmailVerified(event)" class="w-full py-2 px-4 rounded-xl border border-slate-300 bg-white font-bold text-xs">I've verified</button>
                                 <p class="omni-auth-verify-status text-[0.7rem] text-slate-600"></p>
                             </div>
@@ -4375,7 +4375,7 @@
             const currentUser = (typeof fbAuth !== 'undefined' && fbAuth && fbAuth.currentUser) || null;
             if (!currentUser || currentUser.isAnonymous === true || typeof currentUser.getIdToken !== 'function') return headers;
             try {
-                const idToken = await currentUser.getIdToken();
+                const idToken = await currentUser.getIdToken(true);
                 if (idToken) headers.Authorization = 'Bearer ' + idToken;
             } catch (tokenErr) {}
             return headers;
@@ -4729,8 +4729,9 @@
                         }
                         const data = parsedBody.data || {};
                         if (!res.ok || !data.id) {
-                            showPayPalOpenFailure();
-                            throw new Error(data.error || 'Could not start checkout');
+                            const checkoutError = data.error || '';
+                            showPayPalOpenFailure(checkoutError);
+                            throw new Error(checkoutError || 'Could not start checkout');
                         }
                         return data.id;
                     },
@@ -4748,13 +4749,13 @@
                         if (check) check.classList.add('hidden');
                         if (status) status.textContent = PAYPAL_CANCELLED;
                     },
-                    onError: () => {
+                    onError: (err) => {
                         if (suppressPayPalError) {
                             suppressPayPalError = false;
                             return;
                         }
                         if (buyerApproved) showPayPalConfirming();
-                        else showPayPalOpenFailure();
+                        else showPayPalOpenFailure(err && err.message);
                     }
                 });
                 const rendered = Promise.race([
@@ -5281,6 +5282,11 @@
             const verify = root.querySelector('.omni-auth-verify');
             if (form) form.classList.add('hidden');
             if (verify) verify.classList.remove('hidden');
+            const label = root.querySelector('.omni-auth-verify-email');
+            const emailEl = root.querySelector('.omni-auth-email');
+            const user = (typeof fbAuth !== 'undefined' && fbAuth && fbAuth.currentUser) || null;
+            const address = (user && user.email) || (emailEl && emailEl.value.trim()) || '';
+            if (label) label.textContent = address ? ' (' + address + ')' : '';
         }
 
         function friendlyEmailAuthError(err) {
@@ -5382,6 +5388,12 @@
             }
             if (user.emailVerified !== true) {
                 if (status) status.textContent = 'That email is not verified yet. Check your inbox.';
+                return;
+            }
+            try {
+                if (typeof user.getIdToken === 'function') await user.getIdToken(true);
+            } catch (err) {
+                if (status) status.textContent = friendlyEmailAuthError(err);
                 return;
             }
             if (status) status.textContent = 'Email verified.';

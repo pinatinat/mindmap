@@ -502,7 +502,7 @@ test('checkout copy distinguishes opening PayPal from a capture after approval',
     assert.match(html, /We're confirming your payment\. Don't pay again\. Check your email for your Pro code, or enter the email and code below in a few minutes\./);
     assert.match(html, /function showPayPalOpenFailure\(/);
     assert.match(html, /function showPayPalConfirming\(/);
-    assert.match(html, /if \(buyerApproved\) showPayPalConfirming\(\);\s*else showPayPalOpenFailure\(\);/);
+    assert.match(html, /if \(buyerApproved\) showPayPalConfirming\(\);\s*else showPayPalOpenFailure\(err && err\.message\);/);
     assert.match(html, /No charge made\. You can upgrade anytime/);
     assert.match(html, /Loading PayPal…/);
     assert.match(html, /Still confirming\. Don't pay again\. We'll email your Pro code\./);

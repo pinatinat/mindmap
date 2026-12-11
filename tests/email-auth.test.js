@@ -61,6 +61,16 @@ test('email and password sign-in sits next to Google without a continue URL', ()
     assert.match(toggle, /new-password/);
     assert.match(toggle, /current-password/);
     assert.match(verify, /Enter your email and password\./);
+    const confirmed = extractFunction(html, 'confirmEmailVerified');
+    assert.match(confirmed, /await user\.reload\(\)/);
+    assert.match(confirmed, /await user\.getIdToken\(true\)/);
+    const headers = extractFunction(html, 'getProAuthHeaders');
+    assert.match(headers, /getIdToken\(true\)/);
+    assert.match(html, /showPayPalOpenFailure\(checkoutError\)/);
+    assert.match(html, /showPayPalOpenFailure\(err && err\.message\)/);
+    assert.equal((html.match(/omni-auth-verify-email/g) || []).length >= 4, true);
+    const showVerify = extractFunction(html, 'showEmailVerifyState');
+    assert.match(showVerify, /omni-auth-verify-email/);
     const friendly = new Function(extractFunction(html, 'friendlyEmailAuthError') + '\nreturn friendlyEmailAuthError;')();
     assert.equal(friendly({ code: 'auth/wrong-password' }), 'Wrong password.');
     assert.equal(friendly({ code: 'auth/invalid-credential' }), 'Wrong password.');
