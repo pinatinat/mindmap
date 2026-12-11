@@ -4,8 +4,7 @@ const fs = require('fs');
 const path = require('path');
 
 const root = path.join(__dirname, '..');
-const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const mindmapHtml = fs.readFileSync(path.join(root, 'MINDMAP.html'), 'utf8');
+const indexHtml = fs.readFileSync(path.join(root, 'MINDMAP.html'), 'utf8');
 
 function extractFunction(source, name) {
     const marker = 'function ' + name + '(';
@@ -22,10 +21,6 @@ function extractFunction(source, name) {
     }
     throw new Error('unterminated ' + name);
 }
-
-test('index.html and MINDMAP.html stay identical', () => {
-    assert.equal(indexHtml, mindmapHtml);
-});
 
 test('collapsed-count export nudge is the label baseline shift for a line-height of 1', () => {
     const exportInkNudge = new Function(

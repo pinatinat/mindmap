@@ -15,11 +15,11 @@ const BAD_COLOR = 'red" onload="alert(1)';
 const PNG_DATA = 'data:image/png;base64,iVBORw0KGgo=';
 
 function appScript() {
-    const start = indexHtml.search(/<script>\r?\n        \/\/ =/);
-    const end = indexHtml.lastIndexOf('</script>');
+    const start = mindmapHtml.search(/<script>\r?\n        \/\/ =/);
+    const end = mindmapHtml.lastIndexOf('</script>');
     assert.ok(start > 0 && end > start);
-    const openEnd = indexHtml.indexOf('>', start) + 1;
-    const body = indexHtml.slice(openEnd, end).replace(/initDomainMove\(\);\r?\n\s*init\(\);/, '');
+    const openEnd = mindmapHtml.indexOf('>', start) + 1;
+    const body = mindmapHtml.slice(openEnd, end).replace(/initDomainMove\(\);\r?\n\s*init\(\);/, '');
     return body + `
         window.__xssSet = function (state) {
             if ('cloudMapsCache' in state) cloudMapsCache = state.cloudMapsCache;
@@ -92,8 +92,10 @@ function assertNoInjection(element, label) {
     });
 }
 
-test('index.html and MINDMAP.html stay identical', () => {
-    assert.equal(indexHtml, mindmapHtml);
+test('the landing page is not a copy of the editor', () => {
+    assert.notEqual(indexHtml, mindmapHtml);
+    assert.match(indexHtml, /Start mapping free/);
+    assert.doesNotMatch(indexHtml, /function init\(/);
 });
 
 test('sanitizers accept safe colors and image links and reject active content', () => {

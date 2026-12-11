@@ -496,7 +496,7 @@ test('a webhook after the return-page capture keeps a single pro_captures row', 
 });
 
 test('checkout copy distinguishes opening PayPal from a capture after approval', () => {
-    const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+    const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'MINDMAP.html'), 'utf8');
     assert.match(html, /We couldn't open PayPal\. You weren't charged\. Please try again in a moment\./);
     assert.match(html, /id="paypal-pro-retry"[^>]*class="hidden/);
     assert.match(html, /We're confirming your payment\. Don't pay again\. Check your email for your Pro code, or enter the email and code below in a few minutes\./);
@@ -773,7 +773,7 @@ test('recovery requires a PayPal id and the matching payer email, and repeats th
 });
 
 test('a Pro header click shows status and does not open checkout', () => {
-    const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+    const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'MINDMAP.html'), 'utf8');
     function extract(name) {
         const marker = 'function ' + name + '(';
         const start = html.indexOf(marker);

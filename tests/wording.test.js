@@ -34,8 +34,7 @@ test('shipped text has no lifetime, PayMongo, or Lemon Squeezy wording', () => {
 });
 
 test('footer, legal contact, and public PayPal client id are present', () => {
-    const html = read('index.html');
-    assert.equal(html, read('MINDMAP.html'));
+    const html = read('MINDMAP.html');
     assert.match(html, /legal\/terms\.html/);
     assert.match(html, /legal\/privacy\.html/);
     assert.match(html, /legal\/refund\.html/);
@@ -51,12 +50,19 @@ test('footer, legal contact, and public PayPal client id are present', () => {
     assert.match(config, /priceUsd:/);
     assert.match(config, /checkoutEnabled:\s*false/);
     assert.equal((config.match(/priceUsd:/g) || []).length, 1);
-    const priceHits = [];
+    const allowedPrices = {
+        'index.html': new Set(['$0', '$9']),
+        'MINDMAP.html': new Set(['$9'])
+    };
     for (const rel of ['index.html', 'MINDMAP.html', 'README.md', 'legal/terms.html', 'legal/privacy.html', 'legal/refund.html', 'package.json']) {
         const text = read(rel);
-        if (/\$\d+(?:\.\d+)?(?!")/.test(text)) priceHits.push(rel);
+        const amounts = text.match(/\$\d+(?:\.\d+)?(?!")/g) || [];
+        if (allowedPrices[rel]) {
+            amounts.forEach((amount) => assert.equal(allowedPrices[rel].has(amount), true, rel + ' ' + amount));
+        } else {
+            assert.deepEqual(amounts, [], rel);
+        }
     }
-    assert.deepEqual(priceHits, []);
     for (const page of ['legal/terms.html', 'legal/privacy.html', 'legal/refund.html']) {
         assert.match(read(page), /support@omnimindmap\.app/);
     }

@@ -12,6 +12,8 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="icon" type="image/png" href="/favicon-32x32.png" sizes="32x32">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+    <script defer src="/_vercel/insights/script.js"></script>
     <title>OmniMind - Free Floating Bubbles</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
@@ -1666,8 +1668,8 @@
                     <h2 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
                         Think freely. Connect ideas.<br>Sync anywhere.
                     </h2>
-                    <p class="text-sm text-slate-600 mt-2 max-w-xl">
-                        Create unlimited mind maps locally on this browser<span data-ai-feature hidden>, sign in to generate AI maps (3 a day on the free plan)</span>, or sync your top 5 maps to the cloud for multi-device access.
+                    <p id="home-workspace-blurb" class="text-sm text-slate-600 mt-2 max-w-xl">
+                        Create unlimited mind maps locally on this browser<span data-ai-feature hidden>, sign in to generate AI maps (3 a day on the free plan)</span><span id="home-cloud-sync-copy">, or sync your top 5 maps to the cloud for multi-device access.</span>
                     </p>
 
                     <!-- Cloud Quota Indicator -->
@@ -1763,7 +1765,7 @@
                             <div class="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center text-xl font-bold group-hover:scale-110 transition-transform">
                                 ☁️
                             </div>
-                            <span class="text-[0.65rem] font-bold text-purple-600">3 Cloud Slots</span>
+                            <span id="home-cloud-slot-label" class="text-[0.65rem] font-bold text-purple-600">5 cloud maps</span>
                         </div>
                         <div class="mt-4">
                             <h4 class="font-bold text-slate-800 text-sm">Cloud Library</h4>
@@ -2248,38 +2250,29 @@
 
     <!-- SOFT-CAP QUOTA EXCEEDED MODAL -->
     <div id="quota-exceeded-modal" class="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/50 backdrop-blur-sm hidden" onclick="if(event.target===this) closeQuotaExceededModal()">
-        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden mx-4 flex flex-col p-6 text-center" onclick="event.stopPropagation()">
-            <div class="w-14 h-14 bg-amber-100 text-amber-700 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-3 shadow-inner">
-                ☁️
-            </div>
-            <h3 class="font-black text-lg text-slate-900 mb-1" id="quota-modal-title">Cloud Storage Limit Reached</h3>
-            <p class="text-xs text-slate-500 mb-3" id="quota-modal-subtitle">
-                You have reached your cloud map limit.
+        <div role="dialog" aria-modal="true" aria-labelledby="quota-modal-title" class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full overflow-hidden mx-4 flex flex-col p-6 text-left" style="max-width:440px" onclick="event.stopPropagation()">
+            <p id="quota-modal-pill" class="self-start inline-flex items-center rounded-full bg-amber-100 text-amber-800 font-bold text-[0.68rem] px-2.5 py-1 mb-3">Cloud maps: 5 / 5 used</p>
+            <h3 class="font-black text-lg text-slate-900 mb-2" id="quota-modal-title">You've reached your 5 free cloud maps</h3>
+            <p class="text-xs text-slate-600 mb-4 leading-relaxed" id="quota-modal-subtitle">
+                Your existing maps are safe and editable. Upgrade once to save more maps to the cloud and sync across up to 3 devices—no monthly subscription.
             </p>
-
-            <!-- Soft-Cap Guarantee Box -->
-            <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl text-left mb-4 text-emerald-950">
-                <div class="flex items-start gap-2">
-                    <span class="text-base">🛡️</span>
-                    <div>
-                        <p class="font-bold text-xs">Soft-Cap Protection Guarantee</p>
-                        <p class="text-[0.72rem] text-emerald-800 mt-0.5 leading-relaxed">
-                            Your existing maps are <b>never deleted or locked</b>. You can continue to view, edit, overwrite, and download them locally anytime.
-                        </p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Action Options -->
+            <ul class="text-xs text-slate-700 space-y-2 mb-5 pl-4 list-disc">
+                <li>50 cloud maps</li>
+                <li>Sync and restore across up to 3 devices with a backup code</li>
+                <li>One-time $9 payment — yours forever</li>
+            </ul>
             <div class="flex flex-col gap-2">
-                <button type="button" id="quota-upgrade-btn" onclick="upgradeFromQuotaDialog()" class="hidden w-full py-3 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold text-xs shadow-md transition-all active:scale-95 flex items-center justify-center gap-2">
-                    <span id="quota-upgrade-label">⭐ Upgrade to OmniMind Pro (5 free cloud maps to 50)</span>
+                <button type="button" id="quota-upgrade-btn" onclick="upgradeFromQuotaDialog()" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-purple-600 hover:from-amber-600 hover:to-purple-700 text-white font-bold text-xs shadow-md transition-all active:scale-95">
+                    <span id="quota-upgrade-label">Upgrade to Pro — $9 one-time</span>
                 </button>
-                <button type="button" id="quota-remove-cloud-btn" onclick="closeQuotaExceededModal(); toggleProjectManagerModal(true); switchLibraryTab('cloud');" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition-colors">
-                    Remove one from the cloud
+                <button type="button" id="quota-save-local-btn" onclick="saveLocallyFromQuotaDialog()" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition-colors">
+                    Save locally instead
                 </button>
-                <button type="button" onclick="closeQuotaExceededModal()" class="text-slate-400 hover:text-slate-600 text-xs py-1 transition-colors">
-                    Keep Map in Local Browser Storage
+                <button type="button" id="quota-manage-btn" onclick="manageCloudMapsFromQuotaDialog()" class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-semibold text-xs transition-colors">
+                    Manage cloud maps
+                </button>
+                <button type="button" id="quota-backup-link" onclick="restoreFromQuotaDialog()" class="text-slate-500 hover:text-slate-800 text-xs py-1 underline text-center">
+                    Already upgraded? Enter backup code
                 </button>
             </div>
         </div>
@@ -4230,6 +4223,7 @@
         let fbDb = null;
         let currentCloudUser = null;
         let cloudMapsCache = [];
+        let pendingCloudSave = null;
         let activeLibraryTab = 'local'; // 'local' | 'cloud'
 
         function getProDeviceId() {
@@ -4341,21 +4335,15 @@
         }
 
         function syncQuotaUpgradeOffer() {
-            const open = proCheckoutOpen();
             const button = document.getElementById('quota-upgrade-btn');
             const quotaLabel = document.getElementById('quota-upgrade-label');
-            if (button) button.classList.toggle('hidden', !open);
+            if (button) button.classList.remove('hidden');
             if (!quotaLabel) return;
-            if (!open) {
-                quotaLabel.textContent = '';
-                return;
-            }
-            const price = (typeof formatOmniMindProPrice === 'function') ? formatOmniMindProPrice(OMNIMIND_PRO) : '';
-            quotaLabel.textContent = '⭐ Upgrade to OmniMind Pro (' + price + ' · 5 free cloud maps to 50)';
+            const price = (typeof formatOmniMindProPrice === 'function') ? formatOmniMindProPrice(typeof OMNIMIND_PRO !== 'undefined' ? OMNIMIND_PRO : undefined) : '$9';
+            quotaLabel.textContent = 'Upgrade to Pro — ' + price + ' one-time';
         }
 
         function upgradeFromQuotaDialog() {
-            if (!proCheckoutOpen()) return;
             closeQuotaExceededModal();
             openOmniMindProModal('quota_limit');
         }
@@ -4614,6 +4602,7 @@
                 if (codeInput && result.code) codeInput.value = result.code;
                 rememberPendingPayPalOrder('');
                 grantLocalPro(result.email, result.code);
+                if (typeof resumePendingCloudSave === 'function') resumePendingCloudSave();
                 let note = result.emailed
                     ? "You're Pro ✓ We also emailed " + result.code + ' to ' + result.email + '.'
                     : "You're Pro ✓ Your backup code is " + result.code + '. Email delivery is unavailable right now, so save this code.';
@@ -4666,6 +4655,7 @@
                     return;
                 }
                 grantLocalPro(result.email, result.code);
+                if (typeof resumePendingCloudSave === 'function') resumePendingCloudSave();
                 const note = result.emailed
                     ? "You're Pro ✓ We also emailed " + result.code + ' to ' + result.email + '.'
                     : "You're Pro ✓ Your backup code is " + result.code + '. Email delivery is unavailable right now, so save this code.';
@@ -4778,9 +4768,13 @@
             if (!modal) return;
             const used = Number(count);
             const limit = Number(quota);
+            const pill = document.getElementById('quota-modal-pill');
+            if (pill && Number.isFinite(used) && Number.isFinite(limit)) {
+                pill.textContent = 'Cloud maps: ' + used + ' / ' + limit + ' used';
+            }
             const subtitle = document.getElementById('quota-modal-subtitle');
             if (subtitle && Number.isFinite(used) && Number.isFinite(limit)) {
-                subtitle.textContent = used + ' of ' + limit + ' cloud maps';
+                subtitle.textContent = 'Your existing maps are safe and editable. Upgrade once to save more maps to the cloud and sync across up to 3 devices—no monthly subscription.';
             }
             syncQuotaUpgradeOffer();
             modal.classList.remove('hidden');
@@ -4789,6 +4783,49 @@
         function closeQuotaExceededModal() {
             const modal = document.getElementById('quota-exceeded-modal');
             if (modal) modal.classList.add('hidden');
+        }
+
+        function saveLocallyFromQuotaDialog() {
+            pendingCloudSave = null;
+            closeQuotaExceededModal();
+            try { saveCurrentProjectImmediate(); } catch (e) {}
+            setSaveStatus('saved', '✓ Saved locally in this browser');
+        }
+
+        function manageCloudMapsFromQuotaDialog() {
+            closeQuotaExceededModal();
+            toggleProjectManagerModal(true);
+            switchLibraryTab('cloud');
+        }
+
+        function restoreFromQuotaDialog() {
+            closeQuotaExceededModal();
+            openOmniMindProModal('backup_code');
+        }
+
+        function resumePendingCloudSave() {
+            const pending = pendingCloudSave;
+            if (!pending) return;
+            const upgraded = isUserOmniMindPro || currentCloudUserQuota > DEFAULT_MAX_CLOUD_MAPS;
+            if (!upgraded) return;
+            pendingCloudSave = null;
+            if (pending.kind === 'export') exportLocalMapToCloud(pending.projId);
+            else saveActiveMapToCloud(pending.targetMapId, pending.forceNew);
+        }
+
+        function consumeLandingUpgradeQuery() {
+            let params;
+            try { params = new URLSearchParams(window.location.search); } catch (e) { return; }
+            if (params.get('upgrade') !== 'pro') return;
+            const restore = params.get('restore') === '1';
+            params.delete('upgrade');
+            params.delete('restore');
+            const next = params.toString();
+            try {
+                history.replaceState(null, '', window.location.pathname + (next ? '?' + next : '') + window.location.hash);
+            } catch (e) {}
+            if (restore) openOmniMindProModal('backup_code');
+            else openOmniMindProModal('landing_upgrade');
         }
 
         function showYoureProConfirmation() {
@@ -4848,7 +4885,8 @@
             const modal = document.getElementById('omnimind-pro-modal');
             if (!modal) return;
             const restoreOnly = source === 'another_device';
-            if (!restoreOnly && typeof isPro === 'function' && isPro()) {
+            const focusBackup = source === 'backup_code';
+            if (!restoreOnly && !focusBackup && typeof isPro === 'function' && isPro()) {
                 openProStatusPanel();
                 return;
             }
@@ -4880,8 +4918,18 @@
             }
             const statusEl = document.getElementById('pro-activate-status');
             if (!restoreOnly && stored && statusEl && !statusEl.textContent) statusEl.textContent = "You're Pro ✓";
+            if (focusBackup) {
+                const activatePanel = document.getElementById('pro-activate-panel');
+                if (activatePanel) activatePanel.classList.remove('hidden');
+            }
             modal.classList.remove('hidden');
             if (!restoreOnly) renderPayPalButton();
+            if (focusBackup) {
+                const codeInput = document.getElementById('pro-activate-code');
+                if (codeInput && typeof codeInput.focus === 'function') {
+                    setTimeout(function () { codeInput.focus(); }, 0);
+                }
+            }
         }
 
         function closeOmniMindProModal() {
@@ -4930,6 +4978,7 @@
             if (statusEl) statusEl.textContent = "You're Pro ✓";
             try { closeOmniMindProModal(); } catch (e) { console.warn('Pro modal did not close:', e); }
             try { closeQuotaExceededModal(); } catch (e) { console.warn('Quota modal did not close:', e); }
+            try { if (typeof resumePendingCloudSave === 'function') resumePendingCloudSave(); } catch (e) { console.warn('Pending cloud save did not resume:', e); }
             try { renderCloudMapsList(); } catch (e) { console.warn('Cloud list did not refresh:', e); }
             try { renderHomepage(); } catch (e) { console.warn('Homepage did not refresh:', e); }
             try { updateCloudAuthUI(); } catch (e) { console.warn('Account header did not refresh:', e); }
@@ -5038,11 +5087,16 @@
                 const planBadgeEl = document.getElementById('cloud-user-plan-badge');
                 const headerUpgradeBtn = document.getElementById('cloud-header-upgrade-btn');
                 const isPro = isUserOmniMindPro || currentCloudUserQuota > DEFAULT_MAX_CLOUD_MAPS;
+                const atCloudPrecap = !isPro && cloudMapsCache.length === 4 && currentCloudUserQuota === DEFAULT_MAX_CLOUD_MAPS;
 
                 if (userNameEl) userNameEl.textContent = displayName;
                 if (userEmailEl) userEmailEl.textContent = email;
                 if (planBadgeEl) planBadgeEl.classList.toggle('hidden', !isPro);
-                if (headerUpgradeBtn) headerUpgradeBtn.classList.toggle('hidden', isPro);
+                if (headerUpgradeBtn) {
+                    headerUpgradeBtn.classList.toggle('hidden', isPro);
+                    if (atCloudPrecap) headerUpgradeBtn.textContent = '4 of 5 cloud maps used · Upgrade ($9)';
+                    else headerUpgradeBtn.innerHTML = '<span>⭐</span> Upgrade';
+                }
 
                 if (avatarEl) {
                     const photo = sanitizeImageUrl(currentCloudUser.photoURL);
@@ -5615,6 +5669,19 @@
                 const meta = getCurrentProjectMeta();
                 let mapName = (meta ? meta.name : 'Master Idea') || 'Untitled Mind Map';
                 let mapId = targetMapId;
+                if (!forceNew && !mapId) {
+                    mapId = meta ? meta.id : ('map_' + Date.now());
+                }
+
+                // Enforce cloud-map quota limit with Option 1 Soft-Cap protection.
+                // Check before asking for a new name so a free account at 5/5 can upgrade and then finish this save.
+                const isExistingCloud = !forceNew && (targetMapId || (mapId && cloudMapsCache.some(m => m.id === mapId)));
+                if (!isExistingCloud && cloudMapsCache.length >= currentCloudUserQuota) {
+                    pendingCloudSave = { kind: 'active', targetMapId: targetMapId, forceNew: !!forceNew };
+                    openQuotaExceededModal(currentCloudUserQuota, cloudMapsCache.length);
+                    setSaveStatus('saved', '⚠️ Cloud limit reached (' + cloudMapsCache.length + ' of ' + currentCloudUserQuota + ' cloud maps)');
+                    return;
+                }
 
                 if (forceNew) {
                     mapId = 'map_' + Date.now();
@@ -5630,16 +5697,6 @@
                         return;
                     }
                     mapName = customName.trim();
-                } else if (!mapId) {
-                    mapId = meta ? meta.id : ('map_' + Date.now());
-                }
-
-                // Enforce cloud-map quota limit with Option 1 Soft-Cap protection
-                const isExistingCloud = !forceNew && (targetMapId || cloudMapsCache.some(m => m.id === mapId));
-                if (!isExistingCloud && cloudMapsCache.length >= currentCloudUserQuota) {
-                    openQuotaExceededModal(currentCloudUserQuota, cloudMapsCache.length);
-                    setSaveStatus('saved', '⚠️ Cloud limit reached (' + cloudMapsCache.length + ' of ' + currentCloudUserQuota + ' cloud maps)');
-                    return;
                 }
 
                 const payload = {
@@ -5662,6 +5719,7 @@
                 };
 
                 await fbDb.collection('users').doc(currentCloudUser.uid).collection('maps').doc(mapId).set(payload, { merge: true });
+                pendingCloudSave = null;
                 setSaveStatus('saved', `✓ Saved "${mapName}" to Cloud`);
                 await fetchCloudMaps();
                 toggleProjectManagerModal(true);
@@ -5780,6 +5838,7 @@
             // Enforce cloud-map quota limit with Option 1 Soft-Cap protection
             const isAlreadyInCloud = cloudMapsCache.some(m => m.id === projId);
             if (!isAlreadyInCloud && cloudMapsCache.length >= currentCloudUserQuota) {
+                pendingCloudSave = { kind: 'export', projId: projId };
                 openQuotaExceededModal(currentCloudUserQuota, cloudMapsCache.length);
                 return;
             }
@@ -5819,6 +5878,7 @@
                     }
                 };
                 await fbDb.collection('users').doc(currentCloudUser.uid).collection('maps').doc(projId).set(payload, { merge: true });
+                pendingCloudSave = null;
                 setSaveStatus('saved', `✓ Uploaded "${meta.name}" to Cloud`);
                 fetchCloudMaps();
             } catch (err) {
@@ -6008,6 +6068,15 @@
                     quotaDesc.textContent = `${count} of ${currentCloudUserQuota} cloud slots used • Overwrite or delete anytime`;
                 }
             }
+
+            const syncCopy = document.getElementById('home-cloud-sync-copy');
+            if (syncCopy) {
+                syncCopy.textContent = isPro
+                    ? ', and sync up to ' + currentCloudUserQuota + ' cloud maps across your devices.'
+                    : ', or sync your top 5 maps to the cloud for multi-device access.';
+            }
+            const slotLabel = document.getElementById('home-cloud-slot-label');
+            if (slotLabel) slotLabel.textContent = currentCloudUserQuota + ' cloud maps';
 
             // Update Auth Widget in Homepage Header
             const authWidget = document.getElementById('home-auth-widget');
@@ -6712,7 +6781,7 @@
         // --- URL DETECTION & SHARED MAP LOADING ---
         function checkUrlForSharedMap() {
             const params = new URLSearchParams(window.location.search);
-            const shareParam = params.get('share');
+            const shareParam = params.get('share') || params.get('map') || params.get('id');
             if (!shareParam) return;
 
             let ownerUid = null;
@@ -8818,8 +8887,9 @@
             applyProOfferCopy();
             renderHomepage();
             checkUrlForSharedMap();
+            consumeLandingUpgradeQuery();
 
-            const isSharedUrl = window.location.search.includes('share=');
+            const isSharedUrl = /[?&](?:share|map|id)=/.test(window.location.search);
             if (isSharedUrl) {
                 toggleHomepageView(false);
             } else {
@@ -13265,6 +13335,12 @@
 
         // Keyboard shortcuts
         window.addEventListener('keydown', e => {
+            const quotaModal = document.getElementById('quota-exceeded-modal');
+            if (quotaModal && !quotaModal.classList.contains('hidden') && e.key === 'Escape') {
+                e.preventDefault();
+                closeQuotaExceededModal();
+                return;
+            }
             const homeView = document.getElementById('app-homepage-view');
             if (homeView && !homeView.classList.contains('hidden')) {
                 if (e.key === 'Escape') {
