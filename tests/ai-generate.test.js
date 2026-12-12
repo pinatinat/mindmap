@@ -333,10 +333,7 @@ test('Gemini keeps the key in a header and falls through a missing model only', 
 });
 
 test('the page shows hosted AI and does not keep a browser key or the mock tree', () => {
-    const indexPath = path.join(root, 'index.html');
-    const twinPath = path.join(root, 'MINDMAP.html');
-    const html = fs.readFileSync(indexPath, 'utf8');
-    assert.equal(html, fs.readFileSync(twinPath, 'utf8'));
+    const html = fs.readFileSync(path.join(root, 'MINDMAP.html'), 'utf8');
     assert.equal(html.includes('id="ai_key"'), false);
     assert.equal(html.includes('generativelanguage.googleapis.com'), false);
     assert.equal(html.includes('Phase 1: Planning'), false);

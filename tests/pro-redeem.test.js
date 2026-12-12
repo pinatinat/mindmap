@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 
 const root = path.join(__dirname, '..');
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const html = fs.readFileSync(path.join(root, 'MINDMAP.html'), 'utf8');
 
 function extractFunction(source, name) {
     const marker = 'function ' + name + '(';
@@ -51,7 +51,6 @@ function element() {
 }
 
 test('the redeem panel stays visible while checkout is off', () => {
-    assert.equal(html, fs.readFileSync(path.join(root, 'MINDMAP.html'), 'utf8'));
     const apply = new Function(
         [
             extractFunction(html, 'proCheckoutOpen'),
@@ -82,8 +81,8 @@ test('the redeem panel stays visible while checkout is off', () => {
     apply();
     assert.equal(nodes['pro-activate-panel'].classList.contains('hidden'), false);
     assert.equal(nodes['pro-checkout-panel'].classList.contains('hidden'), true);
-    assert.equal(nodes['quota-upgrade-btn'].classList.contains('hidden'), true);
-    assert.equal(nodes['quota-upgrade-label'].textContent, '');
+    assert.equal(nodes['quota-upgrade-btn'].classList.contains('hidden'), false);
+    assert.equal(nodes['quota-upgrade-label'].textContent, 'Upgrade to Pro — $9 one-time');
     assert.match(html, /await currentUser\.getIdToken\(true\)/);
     assert.match(html, /That code and email don't match\. Check both and try again\./);
     assert.match(html, /Too many tries\. Wait a minute and try again\./);
@@ -145,7 +144,10 @@ test('a signed-in redeem request sends the Firebase ID token', async () => {
 test('a successful redeem shows You\'re Pro, and the 5 of 5 quota dialog opens and closes', async () => {
     assert.match(html, /function openQuotaExceededModal\(/);
     assert.match(html, /function closeQuotaExceededModal\(/);
-    assert.match(html, /Remove one from the cloud/);
+    assert.match(html, /You've reached your 5 free cloud maps/);
+    assert.match(html, /Save locally instead/);
+    assert.match(html, /Manage cloud maps/);
+    assert.match(html, /Already upgraded\? Enter backup code/);
     assert.match(html, /You're Pro ✓/);
     const source = [
         extractFunction(html, 'proCheckoutOpen'),
@@ -210,7 +212,7 @@ test('a successful redeem shows You\'re Pro, and the 5 of 5 quota dialog opens a
 
     api.openQuotaExceededModal(5, 5);
     assert.equal(quotaModal.classList.contains('hidden'), false);
-    assert.equal(subtitle.textContent, '5 of 5 cloud maps');
+    assert.equal(subtitle.textContent, 'Your existing maps are safe and editable. Upgrade once to save more maps to the cloud and sync across up to 3 devices—no monthly subscription.');
     api.closeQuotaExceededModal();
     assert.equal(quotaModal.classList.contains('hidden'), true);
 
@@ -293,8 +295,9 @@ test('a free account at 5 cloud maps sees only the quota dialog', async () => {
 
     await api.saveActiveMapToCloud(null, false);
     assert.equal(quotaModal.classList.contains('hidden'), false);
-    assert.equal(subtitle.textContent, '5 of 5 cloud maps');
-    assert.equal(upgradeBtn.classList.contains('hidden'), true);
+    assert.equal(subtitle.textContent, 'Your existing maps are safe and editable. Upgrade once to save more maps to the cloud and sync across up to 3 devices—no monthly subscription.');
+    assert.equal(upgradeBtn.classList.contains('hidden'), false);
+    assert.equal(upgradeLabel.textContent, 'Upgrade to Pro — $9 one-time');
     assert.equal(alerts.length, 0);
     assert.deepEqual(proOpens, []);
     assert.equal(proModal.classList.contains('hidden'), true);
@@ -302,16 +305,16 @@ test('a free account at 5 cloud maps sees only the quota dialog', async () => {
     assert.match(statuses[1], /5 of 5 cloud maps/);
 
     api.upgradeFromQuotaDialog();
-    assert.deepEqual(proOpens, []);
-    assert.equal(proModal.classList.contains('hidden'), true);
-    assert.equal(quotaModal.classList.contains('hidden'), false);
+    assert.deepEqual(proOpens, ['quota_limit']);
+    assert.equal(proModal.classList.contains('hidden'), false);
+    assert.equal(quotaModal.classList.contains('hidden'), true);
 
     global.OMNIMIND_PRO = { checkoutEnabled: true, priceUsd: '9.00', currency: 'USD' };
     api.openQuotaExceededModal(5, 5);
     assert.equal(upgradeBtn.classList.contains('hidden'), false);
-    assert.equal(upgradeLabel.textContent, '⭐ Upgrade to OmniMind Pro ($9 · 5 free cloud maps to 50)');
+    assert.equal(upgradeLabel.textContent, 'Upgrade to Pro — $9 one-time');
     api.upgradeFromQuotaDialog();
-    assert.deepEqual(proOpens, ['quota_limit']);
+    assert.deepEqual(proOpens, ['quota_limit', 'quota_limit']);
     assert.equal(quotaModal.classList.contains('hidden'), true);
     assert.equal(proModal.classList.contains('hidden'), false);
 });

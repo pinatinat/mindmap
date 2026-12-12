@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 
 const root = path.join(__dirname, '..');
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const html = fs.readFileSync(path.join(root, 'MINDMAP.html'), 'utf8');
 
 function extractFunction(source, name) {
     const marker = 'function ' + name + '(';
@@ -32,7 +32,6 @@ function extractFunction(source, name) {
 }
 
 test('opening the share modal does not write a view default', () => {
-    assert.equal(html, fs.readFileSync(path.join(root, 'MINDMAP.html'), 'utf8'));
     const openShare = extractFunction(html, 'openShareModal');
     assert.equal(openShare.includes('handleShareSettingsChanged('), false);
     assert.match(openShare, /shareModalHydrating/);

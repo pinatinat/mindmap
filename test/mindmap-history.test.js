@@ -264,9 +264,7 @@ test('history keeps a bounded stack and redo is dropped after a new edit', () =>
 
 test('the editor page wires undo and keeps the verified Pro gate', () => {
     const root = path.join(__dirname, '..');
-    const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-    const twin = fs.readFileSync(path.join(root, 'MINDMAP.html'), 'utf8');
-    assert.equal(index, twin);
+    const index = fs.readFileSync(path.join(root, 'MINDMAP.html'), 'utf8');
     assert.match(index, /js\/mindmap-history\.js/);
     assert.match(index, /id="btn-undo"/);
     assert.match(index, /id="btn-redo"/);

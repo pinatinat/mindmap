@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 
 const root = path.join(__dirname, '..');
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const html = fs.readFileSync(path.join(root, 'MINDMAP.html'), 'utf8');
 
 function extractFunction(source, name) {
     const marker = 'function ' + name + '(';
@@ -32,7 +32,6 @@ function extractFunction(source, name) {
 }
 
 test('email and password sign-in sits next to Google without a continue URL', () => {
-    assert.equal(html, fs.readFileSync(path.join(root, 'MINDMAP.html'), 'utf8'));
     assert.equal((html.match(/Continue with Google/g) || []).length >= 3, true);
     assert.match(html, /Forgot password\?/);
     assert.match(html, /I've verified/);
