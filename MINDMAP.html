@@ -788,9 +788,298 @@
         .omni-logo-home { height: 2.05rem; }
         .omni-logo-auth { height: 3.1rem; }
         .omni-logo-pro { height: 1.7rem; }
+
+        /* Landing-page palette (index.html). Used by the Hub and the
+           sign-in / upgrade dialogs opened from it. Canvas node themes stay put.
+           --omm-coral-ink is darker than #FF7858 so small coral text on white
+           clears WCAG AA (about 5:1). Primary fills stay the landing coral. */
+        :root {
+            --omm-coral: #FF7858;
+            --omm-coral-deep: #e85d3d;
+            --omm-coral-ink: #c2410c;
+            --omm-ink: #1c1917;
+            --omm-body: #44403c;
+            --omm-muted: #57534e;
+            --omm-faint: #78716c;
+            --omm-line: #e7e5e4;
+            --omm-paper: #fffaf7;
+            --omm-card: #ffffff;
+            --omm-nav: rgba(255, 250, 247, 0.92);
+            --omm-badge-bg: #fff1ec;
+            --omm-pill-line: #ffd3c8;
+            --omm-wash: rgba(255, 120, 88, 0.12);
+            --omm-shadow: 0 24px 60px rgba(28, 25, 23, 0.08);
+            --omm-pro-shadow: 0 16px 40px rgba(255, 120, 88, 0.12);
+        }
+        body.hub-open > header {
+            background: var(--omm-nav);
+            border-bottom-color: rgba(28, 25, 23, 0.06);
+            color: var(--omm-ink);
+        }
+        body.hub-open > header h1 {
+            background-image: none;
+            -webkit-text-fill-color: var(--omm-ink);
+            color: var(--omm-ink);
+        }
+        body.hub-open #btn-header-pro {
+            background-image: none;
+            background-color: var(--omm-coral);
+            color: #fff;
+        }
+        body.hub-open #btn-header-pro:hover { background-color: var(--omm-coral-deep); }
+        body.hub-open #btn-header-pro.bg-indigo-600 { background-color: var(--omm-ink); }
+        body.hub-open #btn-header-pro.bg-indigo-600:hover { background-color: #000; }
+        body.hub-open #btn-cloud-status,
+        body.hub-open #btn-home-dashboard {
+            background-color: var(--omm-card);
+            color: var(--omm-ink);
+            border-color: var(--omm-line);
+        }
+        body.hub-open #btn-cloud-status:hover,
+        body.hub-open #btn-home-dashboard:hover {
+            background-color: var(--omm-card);
+            color: var(--omm-ink);
+            border-color: var(--omm-coral);
+        }
+
+        #app-homepage-view {
+            color: var(--omm-ink);
+            background-color: var(--omm-paper);
+            background-image: radial-gradient(900px 420px at 90% -10%, rgba(255, 120, 88, 0.16), transparent 60%);
+        }
+        #app-homepage-view > header {
+            background: var(--omm-nav);
+            border-bottom-color: rgba(28, 25, 23, 0.06);
+            box-shadow: none;
+        }
+        #app-homepage-view > header h1 {
+            background-image: none;
+            -webkit-text-fill-color: var(--omm-ink);
+            color: var(--omm-ink);
+        }
+        #app-homepage-view .home-version-badge {
+            background: var(--omm-badge-bg);
+            color: var(--omm-coral-ink);
+            border-color: var(--omm-pill-line);
+        }
+        #app-homepage-view > header p { color: var(--omm-faint); }
+        #app-homepage-view #home-auth-widget button,
+        #app-homepage-view #home-auth-widget > div {
+            background: var(--omm-card);
+            color: var(--omm-ink);
+            border-color: var(--omm-line);
+        }
+        #app-homepage-view #home-auth-widget button:hover { border-color: var(--omm-coral); }
+        #app-homepage-view #home-auth-widget .bg-purple-100,
+        #app-homepage-view #home-auth-widget .bg-amber-100 {
+            background: var(--omm-badge-bg);
+            color: var(--omm-coral-ink);
+        }
+        #app-homepage-view .home-open-canvas,
+        #app-homepage-view #home-quota-upgrade-btn,
+        #app-homepage-view > main button.bg-purple-600,
+        #app-homepage-view #home-maps-grid button.bg-blue-600 {
+            background-image: none;
+            background-color: var(--omm-coral);
+            color: #fff;
+        }
+        #app-homepage-view .home-open-canvas:hover,
+        #app-homepage-view #home-quota-upgrade-btn:hover,
+        #app-homepage-view > main button.bg-purple-600:hover,
+        #app-homepage-view #home-maps-grid button.bg-blue-600:hover {
+            background-color: var(--omm-coral-deep);
+        }
+        #app-homepage-view > main > div:first-child {
+            background-image: none;
+            background-color: var(--omm-card);
+            border-color: var(--omm-line);
+            box-shadow: var(--omm-shadow);
+        }
+        #app-homepage-view > main > div:first-child > div:first-child > span:first-child {
+            color: var(--omm-coral-ink);
+            background: var(--omm-badge-bg);
+            border: 1px solid var(--omm-pill-line);
+        }
+        #app-homepage-view h2,
+        #app-homepage-view h3,
+        #app-homepage-view h4 { color: var(--omm-ink); }
+        #app-homepage-view .text-slate-900,
+        #app-homepage-view .text-slate-800,
+        #app-homepage-view .text-slate-700 { color: var(--omm-ink); }
+        #app-homepage-view .text-slate-600,
+        #app-homepage-view .text-slate-500 { color: var(--omm-muted); }
+        #app-homepage-view .text-slate-400 { color: var(--omm-faint); }
+        #app-homepage-view #home-quota-title { color: var(--omm-ink); }
+        #app-homepage-view #home-quota-badge.bg-purple-100,
+        #app-homepage-view #home-quota-badge.bg-indigo-100,
+        #app-homepage-view #home-quota-badge.bg-amber-100,
+        #app-homepage-view #home-quota-badge.bg-amber-200 {
+            background: var(--omm-badge-bg);
+            color: var(--omm-coral-ink);
+        }
+        #app-homepage-view #home-quota-progress.bg-gradient-to-r {
+            background-image: linear-gradient(90deg, var(--omm-coral), var(--omm-coral-deep));
+        }
+        #app-homepage-view #home-btn-resume {
+            background: var(--omm-card);
+            border-color: var(--omm-line);
+            color: var(--omm-ink);
+        }
+        #app-homepage-view #home-btn-resume:hover {
+            background: var(--omm-card);
+            border-color: var(--omm-coral);
+        }
+        #app-homepage-view .text-emerald-600 { color: var(--omm-coral-ink); }
+        #app-homepage-view .bg-purple-50,
+        #app-homepage-view .bg-blue-50,
+        #app-homepage-view .bg-amber-50,
+        #app-homepage-view .bg-cyan-50,
+        #app-homepage-view .bg-purple-100,
+        #app-homepage-view .bg-blue-100,
+        #app-homepage-view .bg-emerald-100,
+        #app-homepage-view .bg-amber-100,
+        #app-homepage-view .bg-indigo-100 {
+            background-color: var(--omm-badge-bg);
+        }
+        #app-homepage-view .text-purple-600,
+        #app-homepage-view .text-purple-700,
+        #app-homepage-view .text-blue-600,
+        #app-homepage-view .text-blue-700,
+        #app-homepage-view .text-amber-600,
+        #app-homepage-view .text-amber-700,
+        #app-homepage-view .text-cyan-600,
+        #app-homepage-view .text-emerald-700,
+        #app-homepage-view .text-indigo-700,
+        #app-homepage-view .group:hover .group-hover\:text-purple-600,
+        #app-homepage-view .group:hover .group-hover\:text-blue-600,
+        #app-homepage-view .group:hover .group-hover\:text-emerald-600,
+        #app-homepage-view .group:hover .group-hover\:text-amber-600 {
+            color: var(--omm-coral-ink);
+        }
+        #app-homepage-view .group:hover {
+            border-color: var(--omm-coral);
+        }
+        #app-homepage-view [class*="bg-clip-text"] {
+            background-image: none;
+            -webkit-text-fill-color: var(--omm-coral-ink);
+            color: var(--omm-coral-ink);
+        }
+        #app-homepage-view > header h1[class*="bg-clip-text"] {
+            -webkit-text-fill-color: var(--omm-ink);
+            color: var(--omm-ink);
+        }
+        #app-homepage-view .border-slate-200,
+        #app-homepage-view .border-slate-200\/80,
+        #app-homepage-view .border-slate-300,
+        #app-homepage-view .border-slate-100 {
+            border-color: var(--omm-line);
+        }
+        #app-homepage-view .bg-slate-200\/70 { background-color: rgba(231, 229, 228, 0.75); }
+        #app-homepage-view #home-map-search {
+            border-color: var(--omm-line);
+            color: var(--omm-ink);
+        }
+        #app-homepage-view #home-map-search:focus {
+            border-color: var(--omm-coral);
+            box-shadow: 0 0 0 2px var(--omm-wash);
+        }
+        #app-homepage-view #home-maps-grid > div > div:first-child {
+            background-image: linear-gradient(90deg, #fff7f4, var(--omm-badge-bg));
+            border-bottom-color: var(--omm-line);
+        }
+        #app-homepage-view #home-maps-grid > div.border-purple-400 {
+            border-color: #ffc7b8;
+            box-shadow: var(--omm-pro-shadow);
+            --tw-ring-color: rgba(255, 120, 88, 0.28);
+        }
+        #app-homepage-view #home-maps-grid .bg-blue-500 { background-color: var(--omm-coral); }
+        #app-homepage-view #home-maps-grid .border-purple-200,
+        #app-homepage-view #home-maps-grid .border-indigo-200,
+        #app-homepage-view #home-maps-grid .border-emerald-200 {
+            border-color: var(--omm-pill-line);
+        }
+        #app-homepage-view #home-maps-grid button[class*="hover:text-purple"]:hover,
+        #app-homepage-view #home-maps-grid button[class*="hover:text-blue"]:hover,
+        #app-homepage-view #home-maps-grid button[class*="hover:bg-purple"]:hover,
+        #app-homepage-view #home-maps-grid button[class*="hover:bg-blue"]:hover {
+            color: var(--omm-coral-ink);
+            background-color: var(--omm-wash);
+        }
+        #app-homepage-view > footer {
+            background: var(--omm-card);
+            border-top-color: var(--omm-line);
+            color: var(--omm-faint);
+        }
+        #app-homepage-view > footer a { color: var(--omm-body); }
+        #app-homepage-view > footer a:hover { color: var(--omm-coral-ink); }
+        #home-overquota-notice { color: #9a3412; border-top-color: var(--omm-pill-line); }
+
+        #quota-upgrade-btn,
+        #omnimind-pro-modal #pro-activate-form button[type="submit"],
+        #cloud-auth-card .omni-auth-submit,
+        #paypal-pro-signin .omni-auth-submit {
+            background-image: none;
+            background-color: var(--omm-coral);
+            color: #fff;
+            border-color: transparent;
+        }
+        #quota-upgrade-btn:hover,
+        #omnimind-pro-modal #pro-activate-form button[type="submit"]:hover,
+        #cloud-auth-card .omni-auth-submit:hover,
+        #paypal-pro-signin .omni-auth-submit:hover {
+            background-color: var(--omm-coral-deep);
+        }
+        #quota-save-local-btn,
+        #quota-manage-btn,
+        #pro-recover-form button[type="submit"],
+        #cloud-auth-card button.bg-white,
+        #paypal-pro-signin button.bg-white {
+            background: var(--omm-card);
+            border: 1px solid var(--omm-line);
+            color: var(--omm-ink);
+        }
+        #quota-manage-btn:hover,
+        #pro-recover-form button[type="submit"]:hover,
+        #cloud-auth-card button.bg-white:hover,
+        #paypal-pro-signin button.bg-white:hover {
+            border-color: var(--omm-coral);
+        }
+        #quota-modal-pill {
+            background: var(--omm-badge-bg);
+            color: var(--omm-coral-ink);
+        }
+        #quota-backup-link { color: var(--omm-coral-ink); }
+        #quota-backup-link:hover { color: var(--omm-ink); }
+        #omnimind-pro-modal .text-purple-700,
+        #cloud-auth-card .text-purple-700,
+        #paypal-pro-signin .text-purple-700 { color: var(--omm-coral-ink); }
+        #omnimind-pro-modal > div > div:first-child {
+            background-image: none;
+            background-color: var(--omm-ink);
+        }
+        #omnimind-pro-modal > div > div:first-child span.rounded-full {
+            background: rgba(255, 120, 88, 0.16);
+            color: #ffe8e1;
+            border-color: rgba(255, 211, 200, 0.45);
+        }
+        #omnimind-pro-modal .bg-purple-100,
+        #omnimind-pro-modal .bg-blue-100,
+        #omnimind-pro-modal .bg-emerald-100,
+        #omnimind-pro-modal .bg-indigo-100,
+        #omnimind-pro-modal .bg-amber-100 { background-color: var(--omm-badge-bg); }
+        #omnimind-pro-modal .text-purple-700,
+        #omnimind-pro-modal .text-blue-700,
+        #omnimind-pro-modal .text-emerald-700,
+        #omnimind-pro-modal .text-indigo-700,
+        #omnimind-pro-modal .text-amber-700 { color: var(--omm-coral-ink); }
+        #pro-activate-form {
+            background-color: #fff7f4;
+            border-color: var(--omm-pill-line);
+        }
+        #omnimind-pro-modal a { color: var(--omm-coral-ink); }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 h-screen flex flex-col font-sans">
+<body class="hub-open bg-slate-50 text-slate-800 h-screen flex flex-col font-sans">
 
     <!-- TOP NAVIGATION (Horizontally Scrollable on Mobile/Tablet with Momentum Scrolling) -->
     <header class="bg-white border-b border-slate-200 px-2 sm:px-3 py-1.5 z-50 shadow-sm relative flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap select-none min-w-0 w-full max-w-full" style="touch-action: pan-x; -webkit-overflow-scrolling: touch;">
@@ -5978,6 +6267,7 @@
             const isHidden = homeView.classList.contains('hidden');
             const shouldShow = (typeof show === 'boolean') ? show : isHidden;
 
+            document.body.classList.toggle('hub-open', shouldShow);
             if (shouldShow) {
                 syncHeaderOffset();
                 homeView.classList.remove('hidden');

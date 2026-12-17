@@ -377,3 +377,16 @@ test('analytics is a static script and serverless functions stay at 7', () => {
     const apiFiles = walk(path.join(root, 'api')).filter((file) => file.endsWith('.js'));
     assert.equal(apiFiles.length, 7);
 });
+
+test('the hub home screen uses the landing page coral palette', () => {
+    const html = read('MINDMAP.html');
+    assert.match(html, /--omm-coral:\s*#FF7858/);
+    assert.match(html, /--omm-coral-deep:\s*#e85d3d/);
+    assert.match(html, /--omm-coral-ink:\s*#c2410c/);
+    assert.match(html, /--omm-ink:\s*#1c1917/);
+    assert.match(html, /--omm-paper:\s*#fffaf7/);
+    assert.match(html, /--omm-line:\s*#e7e5e4/);
+    assert.match(html, /#app-homepage-view[\s\S]*var\(--omm-coral\)/);
+    assert.match(html, /class="hub-open /);
+    assert.match(html, /classList\.toggle\('hub-open', shouldShow\)/);
+});
